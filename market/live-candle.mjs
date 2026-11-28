@@ -64,4 +64,78 @@ export function applyLiveTick({
   };
 }
 
-if (typeof window !== 'undefined') window.TradePilotLiveCandle = { applyLiveTick };
+
+function isValidChartCandle(candle) {
+  if (!candle || typeof candle !== 'object') return false;
+  const time = Number(candle.time);
+  const open = Number(candle.open);
+  const high = Number(candle.high);
+  const low = Number(candle.low);
+  const close = Number(candle.close);
+  const volume = candle.volume == null ? null : Number(candle.volume);
+  return Number.isSafeInteger(time) && time > 0 &&
+    [open, high, low, close].every(Number.isFinite) &&
+    [open, high, low, close].every(value => value > 0) &&
+    high >= Math.max(open, close) &&
+    low <= Math.min(open, close) &&
+    high >= low &&
+    (volume === null || (Number.isFinite(volume) && volume >= 0));
+}
+
+/**
+ * Reconcile a live candle received while a historical request was in flight.
+ * Historical open/volume remain authoritative for a matching bucket; live
+ * high/low/close are merged without inventing volume or moving time backwards.
+ */
+export function mergeHistoryWithLiveCandle(historyCandles, liveCandle) {
+  if (!Array.isArray(historyCandles)) return [];
+  const byTime = new Map();
+  for (const candle of historyCandles) {
+    if (!isValidChartCandle(candle)) continue;
+    byTime.set(Number(candle.time), {
+      ...candle,
+      time: Number(candle.time),
+      open: Number(candle.open),
+      high: Number(candle.high),
+      low: Number(candle.low),
+      close: Number(candle.close),
+      volume: candle.volume == null ? null : Number(candle.volume)
+    });
+  }
+  const merged = [...byTime.values()].sort((a, b) => a.time - b.time);
+  if (!isValidChartCandle(liveCandle)) return merged;
+
+  const liveTime = Number(liveCandle.time);
+  const latest = merged[merged.length - 1];
+  if (latest && liveTime < latest.time) return merged;
+
+  const existingIndex = merged.findIndex(candle => candle.time === liveTime);
+  if (existingIndex >= 0) {
+    const historical = merged[existingIndex];
+    const liveVolume = liveCandle.volume == null ? null : Number(liveCandle.volume);
+    merged[existingIndex] = {
+      ...historical,
+      high: Math.max(historical.high, Number(liveCandle.high)),
+      low: Math.min(historical.low, Number(liveCandle.low)),
+      close: Number(liveCandle.close),
+      volume: Number.isFinite(historical.volume) && historical.volume >= 0
+        ? historical.volume
+        : Number.isFinite(liveVolume) && liveVolume >= 0
+          ? liveVolume
+          : null
+    };
+  } else if (!latest || liveTime > latest.time) {
+    merged.push({
+      ...liveCandle,
+      time: liveTime,
+      open: Number(liveCandle.open),
+      high: Number(liveCandle.high),
+      low: Number(liveCandle.low),
+      close: Number(liveCandle.close),
+      volume: liveCandle.volume == null ? null : Number(liveCandle.volume)
+    });
+  }
+  return merged;
+}
+
+if (typeof window !== 'undefined') window.TradePilotLiveCandle = { applyLiveTick, mergeHistoryWithLiveCandle };

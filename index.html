@@ -790,11 +790,16 @@ async function updateChart(){
     const source=historyData?.candles??historyData?.data?.candles;
     if(!response.ok||!Array.isArray(source))throw new Error("History unavailable");
     const staleHistory=historyData?.stale===true||historyData?.cacheStatus==="stale_fallback";
-    const realBars=source.map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close),volume:Number(c.volume||0)}))
-      .filter(c=>Number.isFinite(c.time)&&[c.open,c.high,c.low,c.close].every(Number.isFinite)&&c.high>=Math.max(c.open,c.close)&&c.low<=Math.min(c.open,c.close))
+    const realBars=source.map(c=>({time:Number(c.time),open:Number(c.open),high:Number(c.high),low:Number(c.low),close:Number(c.close),volume:c.volume==null?null:Number(c.volume)}))
+      .filter(c=>Number.isSafeInteger(c.time)&&c.time>0&&[c.open,c.high,c.low,c.close].every(v=>Number.isFinite(v)&&v>0)&&c.high>=Math.max(c.open,c.close)&&c.low<=Math.min(c.open,c.close)&&c.high>=c.low&&(c.volume===null||(Number.isFinite(c.volume)&&c.volume>=0)))
       .sort((a,b)=>a.time-b.time);
     if(realBars.length<2)throw new Error("Historical API returned fewer than 2 valid candles");
-    candles=realBars;
+    const liveState=window.TradePilotLiveCandle?.getState?.();
+    const expectedIntervalSeconds=Number(apiInterval)*60;
+    const mergeLiveCandle=window.TradePilotLiveCandle?.mergeHistoryWithLiveCandle;
+    candles=liveState?.symbol===apiSymbol&&liveState?.intervalSeconds===expectedIntervalSeconds&&typeof mergeLiveCandle==="function"
+      ?mergeLiveCandle(realBars,liveState.candle)
+      :realBars;
     loadedChartContextKey=contextKey;
     const asOf = body?.data?.asOf || new Date(realBars[realBars.length - 1].time * 1000).toISOString();
     const asOfLabel = new Date(asOf).toLocaleString('en-IN', {
@@ -1259,6 +1264,13 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
 
   window.addEventListener("DOMContentLoaded", () => {
+    if (window.TradePilotLiveCandle) {
+      window.TradePilotLiveCandle.getState = () => ({
+        symbol: activeSymbol,
+        intervalSeconds: intervalSeconds(),
+        candle: liveCandle ? { ...liveCandle } : null
+      });
+    }
     syncSelection();
     window.addEventListener("beforeunload", () => {
       stopped = true;

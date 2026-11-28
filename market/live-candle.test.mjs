@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyLiveTick } from './live-candle.mjs';
+import { applyLiveTick, mergeHistoryWithLiveCandle } from './live-candle.mjs';
 
 const tick = (overrides = {}) => ({
   symbol: 'NIFTY 50', sequence: 10, price: 25001.5,
@@ -111,4 +111,52 @@ test('rejects a tick whose candle bucket predates the chart', () => {
   });
   assert.equal(result.accepted, false);
   assert.equal(result.reason, 'older_than_chart');
+});
+
+
+test('merges a live tick received during history loading into the matching candle', () => {
+  const history = [{ time: 1795834800, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 }];
+  const live = { time: 1795834800, open: 25000, high: 25018, low: 24985, close: 25015, volume: null };
+  const merged = mergeHistoryWithLiveCandle(history, live);
+  assert.equal(merged.length, 1);
+  assert.deepEqual([merged[0].open, merged[0].high, merged[0].low, merged[0].close, merged[0].volume], [25000, 25018, 24985, 25015, 1200]);
+  assert.equal(history[0].close, 25002, 'does not mutate fetched history');
+});
+
+test('appends a newer live candle without inventing volume', () => {
+  const history = [{ time: 1795834800, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 }];
+  const live = { time: 1795834860, open: 25015, high: 25020, low: 25012, close: 25018, volume: null };
+  const merged = mergeHistoryWithLiveCandle(history, live);
+  assert.equal(merged.length, 2);
+  assert.equal(merged[1].close, 25018);
+  assert.equal(merged[1].volume, null);
+});
+
+test('does not insert an older live candle ahead of newer history', () => {
+  const history = [
+    { time: 1795834800, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 },
+    { time: 1795834860, open: 25015, high: 25020, low: 25012, close: 25018, volume: 1400 }
+  ];
+  const live = { time: 1795834800, open: 25000, high: 25012, low: 24988, close: 25004, volume: null };
+  const merged = mergeHistoryWithLiveCandle(history, live);
+  assert.equal(merged.length, 2);
+  assert.equal(merged[1].close, 25018);
+  assert.equal(merged[0].close, 25002);
+});
+
+test('rejects malformed live candle data and keeps valid historical bars', () => {
+  const history = [{ time: 1795834800, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 }];
+  const merged = mergeHistoryWithLiveCandle(history, { time: 1795834860, open: 25015, high: 25010, low: 25012, close: 25018, volume: null });
+  assert.deepEqual(merged, history);
+});
+
+test('de-duplicates historical timestamps and rejects invalid volume', () => {
+  const merged = mergeHistoryWithLiveCandle([
+    { time: 1795834800, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 },
+    { time: 1795834800, open: 25000, high: 25012, low: 24990, close: 25004, volume: 1300 },
+    { time: 1795834860, open: 25015, high: 25020, low: 25012, close: 25018, volume: -1 }
+  ], null);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].close, 25004);
+  assert.equal(merged[0].volume, 1300);
 });
