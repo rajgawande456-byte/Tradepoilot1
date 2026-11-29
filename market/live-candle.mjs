@@ -1,5 +1,18 @@
 const SUPPORTED_INTERVALS = new Set([60, 300, 900, 3600]);
 const NSE_SESSION_OPEN_UTC_SECONDS = 3 * 60 * 60 + 45 * 60; // 09:15 IST
+const NSE_IST_OFFSET_MS = 330 * 60 * 1000;
+const NSE_SESSION_OPEN_MINUTES = 9 * 60 + 15;
+const NSE_SESSION_CLOSE_MINUTES = 15 * 60 + 30;
+
+function isNseRegularSession(timestampMs) {
+  const ist = new Date(timestampMs + NSE_IST_OFFSET_MS);
+  const weekday = ist.getUTCDay();
+  const minuteOfDay = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  return weekday >= 1 && weekday <= 5 &&
+    minuteOfDay >= NSE_SESSION_OPEN_MINUTES &&
+    minuteOfDay < NSE_SESSION_CLOSE_MINUTES;
+}
+
 function rejected(reason) { return { accepted: false, reason }; }
 
 /** Validate a backend market tick and merge it into a forming OHLC candle.
@@ -28,6 +41,7 @@ export function applyLiveTick({
     return rejected('missing_freshness');
   }
   if (providerFreshness > maxAge) return rejected('stale_or_future_tick');
+  if (!isNseRegularSession(timestampMs)) return rejected('outside_nse_session');
   const sequenceRegressed = lastSequence != null && tick.sequence < lastSequence;
   const exchangeTimeAdvanced = lastTickAtMs != null && timestampMs > lastTickAtMs;
   if (lastSequence != null && tick.sequence <= lastSequence && !(sequenceRegressed && exchangeTimeAdvanced)) {

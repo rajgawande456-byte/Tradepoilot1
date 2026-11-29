@@ -1144,7 +1144,20 @@ window.addEventListener("DOMContentLoaded",()=>{
       lastSequence: lastTickSequence,
       lastTickAtMs
     });
-    if (!result.accepted) return;
+    if (!result.accepted) {
+      if (result.reason === "outside_nse_session") {
+        setStatus("● OUTSIDE NSE REGULAR HOURS · LIVE CANDLES PAUSED", "var(--yellow)");
+        const marketCard = document.getElementById("market" + selectedMarket);
+        const marketStatus = marketCard?.querySelector(".market-change");
+        if (marketStatus) {
+          marketStatus.textContent = "UPSTOX · OUTSIDE REGULAR HOURS";
+          marketStatus.style.color = "var(--yellow)";
+        }
+        const title = document.getElementById("chart-title");
+        if (title) title.textContent = activeSymbol + " · " + selectedTF + " · SESSION PAUSED";
+      }
+      return;
+    }
 
     candles = result.candles;
     liveCandle = result.liveCandle;

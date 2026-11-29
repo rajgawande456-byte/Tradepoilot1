@@ -4,7 +4,7 @@ import { applyLiveTick, mergeHistoryWithLiveCandle } from './live-candle.mjs';
 
 const tick = (overrides = {}) => ({
   symbol: 'NIFTY 50', sequence: 10, price: 25001.5,
-  asOf: '2026-11-28T03:00:20+05:30', provider: 'UPSTOX V3 WS', freshnessMs: 10000, ...overrides
+  asOf: '2026-11-27T09:15:20+05:30', provider: 'UPSTOX V3 WS', freshnessMs: 10000, ...overrides
 });
 const options = { symbol: 'NIFTY 50', intervalSeconds: 60 };
 
@@ -21,12 +21,12 @@ test('creates a live OHLC candle without inventing volume', () => {
 
 test('updates the current candle OHLC and preserves historical volume', () => {
   const historical = [{
-    time: Math.floor(Date.parse('2026-11-28T03:00:00+05:30') / 1000),
+    time: Math.floor(Date.parse('2026-11-27T09:15:00+05:30') / 1000),
     open: 24990, high: 25000, low: 24980, close: 24995, volume: 1234
   }];
   const result = applyLiveTick({
     ...options, candles: historical,
-    tick: tick({ price: 25002, sequence: 11, asOf: '2026-11-28T03:00:25+05:30' })
+    tick: tick({ price: 25002, sequence: 11, asOf: '2026-11-27T09:15:25+05:30' })
   });
   assert.equal(result.accepted, true);
   assert.equal(result.candles.length, 1);
@@ -41,12 +41,34 @@ test('starts a new interval candle when the timestamp enters the next bucket', (
   const second = applyLiveTick({
     ...options,
     candles: first.candles, lastSequence: first.lastSequence, lastTickAtMs: first.lastTickAtMs,
-    tick: tick({ sequence: 11, price: 25005, asOf: '2026-11-28T03:01:02+05:30' })
+    tick: tick({ sequence: 11, price: 25005, asOf: '2026-11-27T09:16:02+05:30' })
   });
   assert.equal(second.accepted, true);
   assert.equal(second.candles.length, 2);
   assert.equal(second.liveCandle.open, 25005);
   assert.equal(second.liveCandle.volume, null);
+});
+
+test('rejects ticks outside NSE regular weekday hours', () => {
+  for (const asOf of [
+    '2026-11-27T09:14:59+05:30',
+    '2026-11-27T15:30:00+05:30',
+    '2026-11-28T09:30:00+05:30'
+  ]) {
+    const result = applyLiveTick({ ...options, tick: tick({ asOf }) });
+    assert.equal(result.accepted, false, asOf);
+    assert.equal(result.reason, 'outside_nse_session', asOf);
+  }
+});
+
+test('accepts the NSE regular-session opening and final minute', () => {
+  for (const asOf of [
+    '2026-11-27T09:15:00+05:30',
+    '2026-11-27T15:29:59+05:30'
+  ]) {
+    const result = applyLiveTick({ ...options, tick: tick({ asOf }) });
+    assert.equal(result.accepted, true, asOf);
+  }
 });
 
 test('rejects missing timestamps instead of substituting local receipt time', () => {
@@ -72,8 +94,8 @@ test('rejects duplicate sequence and backward exchange timestamps', () => {
   );
   assert.equal(
     applyLiveTick({
-      ...options, lastTickAtMs: Date.parse('2026-11-28T03:00:25+05:30'),
-      tick: tick({ asOf: '2026-11-28T03:00:20+05:30' })
+      ...options, lastTickAtMs: Date.parse('2026-11-27T09:15:25+05:30'),
+      tick: tick({ asOf: '2026-11-27T09:15:20+05:30' })
     }).reason,
     'out_of_order_timestamp'
   );
@@ -84,7 +106,7 @@ test('accepts a restarted backend sequence only when exchange time advances', ()
     ...options,
     lastSequence: 500,
     lastTickAtMs: Date.parse('2026-11-28T03:00:15+05:30'),
-    tick: tick({ sequence: 1, asOf: '2026-11-28T03:00:25+05:30' })
+    tick: tick({ sequence: 1, asOf: '2026-11-27T09:15:25+05:30' })
   });
   assert.equal(result.accepted, true);
   assert.equal(result.lastSequence, 1);
@@ -102,12 +124,12 @@ test('anchors hourly candles to the NSE 09:15 IST session open', () => {
 
 test('rejects a tick whose candle bucket predates the chart', () => {
   const later = [{
-    time: Math.floor(Date.parse('2026-11-28T03:01:00+05:30') / 1000),
+    time: Math.floor(Date.parse('2026-11-27T09:16:00+05:30') / 1000),
     open: 25000, high: 25010, low: 24990, close: 25005, volume: 500
   }];
   const result = applyLiveTick({
     ...options, candles: later,
-    tick: tick({ asOf: '2026-11-28T03:00:20+05:30' })
+    tick: tick({ asOf: '2026-11-27T09:15:20+05:30' })
   });
   assert.equal(result.accepted, false);
   assert.equal(result.reason, 'older_than_chart');
@@ -115,8 +137,8 @@ test('rejects a tick whose candle bucket predates the chart', () => {
 
 
 test('merges a live tick received during history loading into the matching candle', () => {
-  const history = [{ time: 1795834800, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 }];
-  const live = { time: 1795834800, open: 25000, high: 25018, low: 24985, close: 25015, volume: null };
+  const history = [{ time: 1795751100, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 }];
+  const live = { time: 1795751100, open: 25000, high: 25018, low: 24985, close: 25015, volume: null };
   const merged = mergeHistoryWithLiveCandle(history, live);
   assert.equal(merged.length, 1);
   assert.deepEqual([merged[0].open, merged[0].high, merged[0].low, merged[0].close, merged[0].volume], [25000, 25018, 24985, 25015, 1200]);
@@ -124,8 +146,8 @@ test('merges a live tick received during history loading into the matching candl
 });
 
 test('appends a newer live candle without inventing volume', () => {
-  const history = [{ time: 1795834800, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 }];
-  const live = { time: 1795834860, open: 25015, high: 25020, low: 25012, close: 25018, volume: null };
+  const history = [{ time: 1795751100, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 }];
+  const live = { time: 1795751160, open: 25015, high: 25020, low: 25012, close: 25018, volume: null };
   const merged = mergeHistoryWithLiveCandle(history, live);
   assert.equal(merged.length, 2);
   assert.equal(merged[1].close, 25018);
@@ -134,10 +156,10 @@ test('appends a newer live candle without inventing volume', () => {
 
 test('does not insert an older live candle ahead of newer history', () => {
   const history = [
-    { time: 1795834800, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 },
-    { time: 1795834860, open: 25015, high: 25020, low: 25012, close: 25018, volume: 1400 }
+    { time: 1795751100, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 },
+    { time: 1795751160, open: 25015, high: 25020, low: 25012, close: 25018, volume: 1400 }
   ];
-  const live = { time: 1795834800, open: 25000, high: 25012, low: 24988, close: 25004, volume: null };
+  const live = { time: 1795751100, open: 25000, high: 25012, low: 24988, close: 25004, volume: null };
   const merged = mergeHistoryWithLiveCandle(history, live);
   assert.equal(merged.length, 2);
   assert.equal(merged[1].close, 25018);
@@ -145,16 +167,16 @@ test('does not insert an older live candle ahead of newer history', () => {
 });
 
 test('rejects malformed live candle data and keeps valid historical bars', () => {
-  const history = [{ time: 1795834800, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 }];
-  const merged = mergeHistoryWithLiveCandle(history, { time: 1795834860, open: 25015, high: 25010, low: 25012, close: 25018, volume: null });
+  const history = [{ time: 1795751100, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 }];
+  const merged = mergeHistoryWithLiveCandle(history, { time: 1795751160, open: 25015, high: 25010, low: 25012, close: 25018, volume: null });
   assert.deepEqual(merged, history);
 });
 
 test('de-duplicates historical timestamps and rejects invalid volume', () => {
   const merged = mergeHistoryWithLiveCandle([
-    { time: 1795834800, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 },
-    { time: 1795834800, open: 25000, high: 25012, low: 24990, close: 25004, volume: 1300 },
-    { time: 1795834860, open: 25015, high: 25020, low: 25012, close: 25018, volume: -1 }
+    { time: 1795751100, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 },
+    { time: 1795751100, open: 25000, high: 25012, low: 24990, close: 25004, volume: 1300 },
+    { time: 1795751160, open: 25015, high: 25020, low: 25012, close: 25018, volume: -1 }
   ], null);
   assert.equal(merged.length, 1);
   assert.equal(merged[0].close, 25004);
