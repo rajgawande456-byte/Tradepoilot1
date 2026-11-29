@@ -105,11 +105,22 @@ test('accepts a restarted backend sequence only when exchange time advances', ()
   const result = applyLiveTick({
     ...options,
     lastSequence: 500,
-    lastTickAtMs: Date.parse('2026-11-28T03:00:15+05:30'),
+    lastTickAtMs: Date.parse('2026-11-27T09:15:15+05:30'),
     tick: tick({ sequence: 1, asOf: '2026-11-27T09:15:25+05:30' })
   });
   assert.equal(result.accepted, true);
   assert.equal(result.lastSequence, 1);
+});
+
+test('rejects a restarted backend sequence when exchange time does not advance', () => {
+  const result = applyLiveTick({
+    ...options,
+    lastSequence: 500,
+    lastTickAtMs: Date.parse('2026-11-27T09:15:25+05:30'),
+    tick: tick({ sequence: 1, asOf: '2026-11-27T09:15:20+05:30' })
+  });
+  assert.equal(result.accepted, false);
+  assert.equal(result.reason, 'out_of_order_sequence');
 });
 
 test('anchors hourly candles to the NSE 09:15 IST session open', () => {
