@@ -1235,11 +1235,16 @@ window.addEventListener("DOMContentLoaded",()=>{
       };
       socket.onclose = () => {
         socket = null;
-        if (!stopped && target === activeSymbol && !reconnectTimer) {
-          reconnectTimer = setTimeout(() => {
-            reconnectTimer = null;
-            connect();
-          }, 3000);
+        if (!stopped && target === activeSymbol) {
+          setStatus("● LIVE STREAM DISCONNECTED · RECONNECTING", "var(--yellow)");
+          const title = document.getElementById("chart-title");
+          if (title) title.textContent = activeSymbol + " · " + selectedTF + " · STREAM RECONNECTING";
+          if (!reconnectTimer) {
+            reconnectTimer = setTimeout(() => {
+              reconnectTimer = null;
+              connect();
+            }, 3000);
+          }
         }
       };
     } catch {
