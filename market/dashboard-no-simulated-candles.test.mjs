@@ -10,9 +10,17 @@ test('chart bootstrap contains no random synthetic candle generator', () => {
   assert.notEqual(start, -1, 'chart bootstrap exists');
   assert.notEqual(end, -1, 'indicator engine follows chart bootstrap');
   const bootstrap = html.slice(start, end);
-  assert.doesNotMatch(bootstrap, /\\bmakeBars\\b/);
-  assert.doesNotMatch(bootstrap, /Math\\.random\\s*\\(/);
-  assert.doesNotMatch(bootstrap, /\\bmarketBases\\b/);
+  assert.doesNotMatch(bootstrap, /\bmakeBars\b/);
+  assert.doesNotMatch(bootstrap, /Math\.random\s*\(/);
+  assert.doesNotMatch(bootstrap, /\bmarketBases\b/);
+  for (const declaration of [
+    'let selectedMarket = 0;',
+    'let selectedTF = "1m";',
+    'let chart;',
+    'let candleSeries;',
+    'let candles = [];',
+    'function scrollToSection(id)'
+  ]) assert.ok(bootstrap.includes(declaration), declaration);
 });
 
 test('market cards iterate over real supported symbols, not demo price bases', () => {
@@ -21,6 +29,6 @@ test('market cards iterate over real supported symbols, not demo price bases', (
   assert.notEqual(start, -1, 'market card updater exists');
   assert.notEqual(end, -1, 'analysis updater follows market card updater');
   const updater = html.slice(start, end);
-  assert.match(updater, /marketNames\\.forEach/);
+  assert.match(updater, /marketNames\.forEach/);
   assert.doesNotMatch(updater, /marketBases/);
 });

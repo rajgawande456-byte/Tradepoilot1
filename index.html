@@ -591,6 +591,20 @@ label{display:block;color:var(--muted);font-size:12px}
 
 const marketNames = ["NIFTY 50","BANKNIFTY","FINNIFTY"];
 
+let selectedMarket = 0;
+let selectedTF = "1m";
+let chart;
+let candleSeries;
+let emaSeries;
+let ema21Series;
+let vwapSeries;
+let candles = [];
+
+function scrollToSection(id){
+  const el=document.getElementById(id);
+  if(el)el.scrollIntoView({behavior:"smooth"});
+}
+
 function calcEMA(values,period){
   const k=2/(period+1);
   const out=[];
