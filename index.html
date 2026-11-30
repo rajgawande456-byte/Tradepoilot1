@@ -590,47 +590,6 @@ label{display:block;color:var(--muted);font-size:12px}
 // ==============================
 
 const marketNames = ["NIFTY 50","BANKNIFTY","FINNIFTY"];
-const marketBases = [24500,52000,23500];
-
-let selectedMarket = 0;
-let selectedTF = "1m";
-let chart;
-let candleSeries;
-let emaSeries;
-let ema21Series;
-let vwapSeries;
-let candles = [];
-
-function scrollToSection(id){
-  const el=document.getElementById(id);
-  if(el)el.scrollIntoView({behavior:"smooth"});
-}
-
-function makeBars(count=120,base=24500){
-  const bars=[];
-  let price=base;
-
-  const now=Math.floor(Date.now()/1000);
-  const interval=selectedTF==="1m"?60:
-                selectedTF==="5m"?300:
-                selectedTF==="15m"?900:3600;
-
-  for(let i=count-1;i>=0;i--){
-    const open=price;
-    const drift=(Math.random()-0.48)*base*0.0005;
-    const close=open+drift;
-    const high=Math.max(open,close)+Math.random()*base*0.00025;
-    const low=Math.min(open,close)-Math.random()*base*0.00025;
-    const time=now-i*interval;
-
-    bars.push({
-      time,open,high,low,close,
-      volume:Math.round(100+Math.random()*900)
-    });
-    price=close;
-  }
-  return bars;
-}
 
 function calcEMA(values,period){
   const k=2/(period+1);
@@ -839,7 +798,7 @@ async function updateChart(){
 }
 function updateMarketCards(){
   // Prices are intentionally withheld until a verified live snapshot is available.
-  marketBases.forEach((base,i)=>{
+  marketNames.forEach((_,i)=>{
     const price=document.getElementById("price"+i);
     if(price)price.textContent="—";
     const card=document.getElementById("market"+i);
