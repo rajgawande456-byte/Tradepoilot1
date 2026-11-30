@@ -1101,6 +1101,8 @@ window.addEventListener("DOMContentLoaded",()=>{
   let stopped = false;
   let activeSymbol = "";
   let liveCandle = null;
+  let lastAcceptedTickReceivedAt = 0;
+  const LIVE_TICK_STALE_MS = 15000;
 
   function setStatus(message, color) {
     const tag = document.querySelector(".demo-tag");
@@ -1199,6 +1201,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       vwapSeries.setData(candles.map((bar, i) => ({ time: bar.time, value: vwap[i] })).filter(point => Number.isFinite(point.value)));
 
       updateAnalysis();
+      lastAcceptedTickReceivedAt = Date.now();
       setStatus("● UPSTOX · LIVE WEBSOCKET TICKS", "var(--green)");
       const title = document.getElementById("chart-title");
       if (title) title.textContent = activeSymbol + " · " + selectedTF + " · LIVE TICK";
@@ -1252,6 +1255,8 @@ window.addEventListener("DOMContentLoaded",()=>{
     if (next === activeSymbol) return;
     activeSymbol = next;
     liveCandle = null;
+    lastAcceptedTickReceivedAt = 0;
+    setStatus("● CONNECTING TO LIVE TICK FEED", "var(--yellow)");
     lastTickSequence = null;
     lastTickAtMs = null;
     closeSocket();
@@ -1272,6 +1277,10 @@ window.addEventListener("DOMContentLoaded",()=>{
     window.changeTF = function () {
       const result = originalChangeTF.apply(this, arguments);
       liveCandle = null;
+      lastAcceptedTickReceivedAt = 0;
+      setStatus("● WAITING FOR FRESH TICK FOR SELECTED TIMEFRAME", "var(--yellow)");
+      const title = document.getElementById("chart-title");
+      if (title) title.textContent = activeSymbol + " · " + selectedTF + " · WAITING FOR LIVE TICK";
       return result;
     };
   }
@@ -1285,6 +1294,21 @@ window.addEventListener("DOMContentLoaded",()=>{
       });
     }
     syncSelection();
+    window.setInterval(() => {
+      if (!socket || socket.readyState !== WebSocket.OPEN || !lastAcceptedTickReceivedAt) return;
+      if (Date.now() - lastAcceptedTickReceivedAt <= LIVE_TICK_STALE_MS) return;
+
+      setStatus("● LIVE TICK AGE > 15S · WAITING FOR FRESH DATA", "var(--yellow)");
+      const title = document.getElementById("chart-title");
+      if (title) title.textContent = activeSymbol + " · " + selectedTF + " · LIVE DATA NOT FRESH";
+
+      const marketCard = document.getElementById("market" + selectedMarket);
+      const marketStatus = marketCard?.querySelector(".market-change");
+      if (marketStatus && marketStatus.textContent === "UPSTOX · LIVE WEBSOCKET") {
+        marketStatus.textContent = "UPSTOX · NO RECENT LIVE TICK";
+        marketStatus.style.color = "var(--yellow)";
+      }
+    }, 3000);
     window.addEventListener("beforeunload", () => {
       stopped = true;
       closeSocket();
