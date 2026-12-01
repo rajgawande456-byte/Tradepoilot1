@@ -12,13 +12,17 @@ export function normalizeTick(raw, providerName = 'verified-provider') {
   return { symbol, sequence, price, asOf: new Date(timestamp).toISOString(), provider: providerName };
 }
 
-export function validateSequenceAndFreshness(tick, previousSequence, maxAgeMs = 15000) {
-  const age = Date.now() - Date.parse(tick.asOf);
+export function validateSequenceAndFreshness(tick, previousSequence, maxAgeMs = 15000, previousTimestampMs = null) {
+  const timestampMs = Date.parse(tick.asOf);
+  const age = Date.now() - timestampMs;
   if (!Number.isFinite(age) || age < -5000 || age > maxAgeMs) {
     throw new MarketDataProviderError('STALE_MARKET_DATA', 'Provider event failed freshness validation.');
   }
   if (previousSequence != null && tick.sequence <= previousSequence) {
     throw new MarketDataProviderError('OUT_OF_ORDER_EVENT', 'Provider event sequence is not strictly increasing.');
+  }
+  if (previousTimestampMs != null && timestampMs < previousTimestampMs) {
+    throw new MarketDataProviderError('OUT_OF_ORDER_TIMESTAMP', 'Provider event exchange timestamp moved backwards.');
   }
   return { ...tick, freshnessMs: Math.max(0, age) };
 }
