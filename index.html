@@ -779,7 +779,13 @@ async function updateChart(){
       timeZone:'Asia/Kolkata', day:'2-digit', month:'short',
       hour:'2-digit', minute:'2-digit', hour12:false
     });
-    const historyLabel=staleHistory?"CACHED HISTORICAL DATA · UPSTREAM UNAVAILABLE":"HISTORICAL DATA";
+    const cacheAgeMs=Number(historyData?.cacheAgeMs);
+    const cacheAgeLabel=Number.isFinite(cacheAgeMs)&&cacheAgeMs>=0
+      ?(cacheAgeMs<60000?Math.max(1,Math.round(cacheAgeMs/1000))+"s old":Math.round(cacheAgeMs/60000)+"m old")
+      :"age unavailable";
+    const historyLabel=staleHistory
+      ?"CACHED HISTORICAL DATA · "+cacheAgeLabel+" · UPSTREAM UNAVAILABLE"
+      :"HISTORICAL DATA";
     if(title) title.textContent = apiSymbol + " · " + historyLabel + " · AS OF " + asOfLabel + " IST";
     candleSeries.setData(candles);
     const closes=candles.map(c=>c.close),ema=calcEMA(closes,9),ema21=calcEMA(closes,21),vwap=calcVWAP(candles);
