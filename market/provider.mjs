@@ -1,5 +1,6 @@
 import { assessUpstoxSnapshotFreshness } from './upstox-snapshot-freshness.mjs';
 import { normalizeUpstoxCandles } from './upstox-candles.mjs';
+import { isTransientHistoryFailure } from './history-cache-policy.mjs';
 
 const ALLOWED_SYMBOLS = new Set([
   'NIFTY 50',
@@ -365,15 +366,7 @@ function createUpstoxProvider(env) {
         cacheAgeMs: cached ? Math.max(0, Date.now() - cached.at) : 0
       };
     } catch (error) {
-      const status = Number(error?.status);
-      const networkCodes = new Set([
-        'ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN', 'ENOTFOUND', 'ECONNREFUSED'
-      ]);
-      const networkCode = error?.code || error?.cause?.code;
-      const transientFailure =
-        (Number.isFinite(status) && status >= 500 && status <= 599) ||
-        ['TypeError', 'AbortError', 'TimeoutError'].includes(error?.name) ||
-        networkCodes.has(networkCode);
+      const transientFailure = isTransientHistoryFailure(error);
 
       const cached = historyCache.get(key);
       const cacheAgeMs = cached
