@@ -6,7 +6,7 @@ export function normalizeTick(raw, providerName = 'verified-provider') {
   const sequence = Number(raw.sequence ?? raw.seq);
   const price = Number(raw.price ?? raw.last);
   const timestamp = Date.parse(raw.asOf || raw.timestamp || raw.ts || '');
-  if (!symbol || !Number.isInteger(sequence) || sequence < 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(timestamp)) {
+  if (!symbol || !Number.isSafeInteger(sequence) || sequence < 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(timestamp)) {
     throw new MarketDataProviderError('INVALID_PROVIDER_EVENT', 'Provider event failed symbol/sequence/price/timestamp validation.');
   }
   return { symbol, sequence, price, asOf: new Date(timestamp).toISOString(), provider: providerName };
