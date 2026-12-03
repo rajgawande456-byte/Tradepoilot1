@@ -23,6 +23,8 @@ test('recognizes direct and nested network error codes', () => {
 test('does not mask client or validation failures with stale history', () => {
   assert.equal(isTransientHistoryFailure({ status: 400 }), false);
   assert.equal(isTransientHistoryFailure({ status: 404 }), false);
+  assert.equal(isTransientHistoryFailure({ status: 401 }), false);
+  assert.equal(isTransientHistoryFailure({ status: 422 }), false);
   assert.equal(isTransientHistoryFailure({ status: 403 }), false);
   assert.equal(isTransientHistoryFailure({ code: 'INVALID_CANDLE' }), false);
   assert.equal(isTransientHistoryFailure(new Error('unknown error')), false);
