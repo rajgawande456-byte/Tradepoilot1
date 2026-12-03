@@ -18,7 +18,9 @@ const TRANSIENT_ERROR_NAMES = new Set([
  */
 export function isTransientHistoryFailure(error) {
   const status = Number(error?.status);
-  // Rate limiting is an upstream availability condition: callers may use only\n  // their already-validated, age-bounded cache and must label it stale.\n  if (status === 429 || (Number.isFinite(status) && status >= 500 && status <= 599)) {
+  // Rate limiting is an upstream availability condition: callers may use only
+  // their already-validated, age-bounded cache and must label it stale.
+  if (status === 429 || (Number.isFinite(status) && status >= 500 && status <= 599)) {
     return true;
   }
 
