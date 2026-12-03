@@ -265,7 +265,14 @@ function createUpstoxProvider(env) {
       console.error('Upstox historical upstream error', {
         status: response.status, symbol: safeSymbol, body: body.slice(0, 300)
       });
-      throw new MarketDataProviderError('UPSTOX_HISTORY_ERROR', `Upstox historical candles returned HTTP ${response.status}.`, 502);
+      const status = response.status >= 400 && response.status < 500
+        ? response.status
+        : 502;
+      throw new MarketDataProviderError(
+        'UPSTOX_HISTORY_ERROR',
+        `Upstox historical candles returned HTTP ${response.status}.`,
+        status
+      );
     }
     let result = await response.json();
     let candles = result?.data?.candles;
