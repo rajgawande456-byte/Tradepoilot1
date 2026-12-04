@@ -45,7 +45,6 @@ test('rejects provider timestamps too far in the future', () => {
   assert.equal(result.freshnessStatus, 'timestamp_unavailable');
 });
 
-
 test('treats the configured maximum age boundary as fresh, then stale one millisecond later', () => {
   assert.equal(assessUpstoxSnapshotFreshness(now - 15000, now).freshnessStatus, 'fresh');
   assert.equal(assessUpstoxSnapshotFreshness(now - 15001, now).freshnessStatus, 'stale');
@@ -59,4 +58,18 @@ test('accepts the documented future-clock tolerance but rejects beyond it', () =
 test('rejects non-finite clock and freshness configuration', () => {
   assert.equal(assessUpstoxSnapshotFreshness(now, NaN).freshnessStatus, 'timestamp_unavailable');
   assert.equal(assessUpstoxSnapshotFreshness(now, now, Infinity).freshnessStatus, 'timestamp_unavailable');
+});
+
+test('rejects negative freshness windows rather than making every quote stale', () => {
+  const result = assessUpstoxSnapshotFreshness(now, now, -1);
+  assert.equal(result.live, false);
+  assert.equal(result.timestamp, null);
+  assert.equal(result.freshnessStatus, 'timestamp_unavailable');
+});
+
+test('rejects timestamps before the supported epoch floor', () => {
+  const result = assessUpstoxSnapshotFreshness(Date.UTC(1999, 11, 31), now);
+  assert.equal(result.live, false);
+  assert.equal(result.timestamp, null);
+  assert.equal(result.freshnessStatus, 'timestamp_unavailable');
 });
