@@ -22,6 +22,7 @@ export function assessUpstoxSnapshotFreshness(
     !Number.isFinite(now) ||
     !Number.isFinite(maxAge) ||
     maxAge < 0 ||
+    maxAge > MAX_CONFIGURABLE_AGE_MS ||
     timestampMs > now + FUTURE_TOLERANCE_MS
   ) {
     return {
