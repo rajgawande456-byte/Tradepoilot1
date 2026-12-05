@@ -73,3 +73,11 @@ test('rejects timestamps before the supported epoch floor', () => {
   assert.equal(result.timestamp, null);
   assert.equal(result.freshnessStatus, 'timestamp_unavailable');
 });
+
+
+test('rejects freshness windows above the safe configuration cap', () => {
+  const result = assessUpstoxSnapshotFreshness(now - 120000, now, 60001);
+  assert.equal(result.live, false);
+  assert.equal(result.timestamp, null);
+  assert.equal(result.freshnessStatus, 'timestamp_unavailable');
+});
