@@ -307,6 +307,17 @@ function createUpstoxProvider(env) {
         console.error('Upstox historical fallback error', {
           status: historyResponse.status, symbol: safeSymbol, body: body.slice(0, 400)
         });
+        // Preserve client/auth failures from the fallback endpoint. Converting
+        // these to a generic 502 would classify them as transient and could
+        // incorrectly mask them with stale candles.
+        const status = historyResponse.status >= 400 && historyResponse.status < 500
+          ? historyResponse.status
+          : 502;
+        throw new MarketDataProviderError(
+          'UPSTOX_HISTORY_FALLBACK_ERROR',
+          `Upstox date-range historical candles returned HTTP ${historyResponse.status}.`,
+          status
+        );
       }
       if (!Array.isArray(candles)) {
         throw new MarketDataProviderError('UPSTOX_HISTORY_EMPTY', 'Intraday and date-range historical candle data are unavailable.', 502);
