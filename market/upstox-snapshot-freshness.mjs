@@ -3,6 +3,7 @@ import { toEpochMilliseconds } from './upstox-timestamp.mjs';
 const MIN_PROVIDER_TIMESTAMP = Date.UTC(2000, 0, 1);
 const FUTURE_TOLERANCE_MS = 5000;
 const DEFAULT_MAX_AGE_MS = 15000;
+const MAX_CONFIGURABLE_AGE_MS = 60000;
 
 // A REST quote is considered live only when Upstox supplied a valid,
 // recent market timestamp. receivedAt is deliberately not used as a fallback.
