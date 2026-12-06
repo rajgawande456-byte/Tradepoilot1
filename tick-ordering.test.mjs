@@ -26,3 +26,26 @@ test('allows equal exchange timestamps when provider sequence increases', () => 
   const second = normalizeTick({ symbol: 'NIFTY 50', sequence: 31, price: 25002, asOf: timestamp });
   assert.doesNotThrow(() => validateSequenceAndFreshness(second, first.sequence, 15000, Date.parse(first.asOf)));
 });
+
+test('normalizes Unix epoch milliseconds without Date.parse numeric ambiguity', () => {
+  const epochMs = Date.now() - 1000;
+  const tick = normalizeTick({ symbol: 'NIFTY 50', sequence: 40, price: 25000, timestamp: epochMs });
+  assert.equal(Date.parse(tick.asOf), epochMs);
+});
+
+test('normalizes Unix epoch seconds to milliseconds', () => {
+  const epochSeconds = Math.floor((Date.now() - 1000) / 1000);
+  const tick = normalizeTick({ symbol: 'NIFTY 50', sequence: 41, price: 25000, timestamp: epochSeconds });
+  assert.equal(Date.parse(tick.asOf), epochSeconds * 1000);
+});
+
+test('rejects ambiguous or unsafe numeric epoch timestamps', () => {
+  assert.throws(
+    () => normalizeTick({ symbol: 'NIFTY 50', sequence: 42, price: 25000, timestamp: 123456 }),
+    error => error.code === 'INVALID_PROVIDER_EVENT'
+  );
+  assert.throws(
+    () => normalizeTick({ symbol: 'NIFTY 50', sequence: 43, price: 25000, timestamp: Number.MAX_SAFE_INTEGER + 1 }),
+    error => error.code === 'INVALID_PROVIDER_EVENT'
+  );
+});
