@@ -1,6 +1,7 @@
 import { assessUpstoxSnapshotFreshness } from './upstox-snapshot-freshness.mjs';
 import { normalizeUpstoxCandles } from './upstox-candles.mjs';
 import { isTransientHistoryFailure } from './history-cache-policy.mjs';
+import { historyRetryDelayMs } from './history-retry-delay.mjs';
 
 const ALLOWED_SYMBOLS = new Set([
   'NIFTY 50',
@@ -95,14 +96,7 @@ function createUpstoxProvider(env) {
         }
 
         const retryAfter = response.headers?.get?.('retry-after');
-        let retryMs = Number(retryAfter) * 1000;
-        if (!Number.isFinite(retryMs) || retryMs <= 0) {
-          const retryDate = Date.parse(retryAfter || '');
-          retryMs = Number.isFinite(retryDate)
-            ? retryDate - Date.now()
-            : 1500 * (2 ** attempt);
-        }
-        await wait(Math.max(1000, Math.min(retryMs, 10000)));
+        await wait(historyRetryDelayMs(retryAfter, attempt));
       }
       throw new MarketDataProviderError(
         'UPSTOX_HISTORY_RATE_LIMITED',
