@@ -1,11 +1,24 @@
 import { MarketDataProviderError } from './market/provider.mjs';
 
+function parseProviderTimestamp(value) {
+  if (typeof value === 'number') {
+    if (!Number.isSafeInteger(value)) return NaN;
+    // Accept explicit Unix seconds or milliseconds only; reject ambiguous ranges.
+    if (value >= 1_000_000_000 && value < 1_000_000_000_000) return value * 1000;
+    if (value >= 1_000_000_000_000 && value <= 8_640_000_000_000_000) return value;
+    return NaN;
+  }
+  if (typeof value !== 'string' || !value.trim()) return NaN;
+  return Date.parse(value);
+}
+
 export function normalizeTick(raw, providerName = 'verified-provider') {
   if (!raw || typeof raw !== 'object') throw new MarketDataProviderError('INVALID_PROVIDER_EVENT', 'Provider event must be an object.');
   const symbol = String(raw.symbol || '').trim();
   const sequence = Number(raw.sequence ?? raw.seq);
   const price = Number(raw.price ?? raw.last);
-  const timestamp = Date.parse(raw.asOf || raw.timestamp || raw.ts || '');
+  const timestampValue = raw.asOf ?? raw.timestamp ?? raw.ts;
+  const timestamp = parseProviderTimestamp(timestampValue);
   if (!symbol || !Number.isSafeInteger(sequence) || sequence < 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(timestamp)) {
     throw new MarketDataProviderError('INVALID_PROVIDER_EVENT', 'Provider event failed symbol/sequence/price/timestamp validation.');
   }
