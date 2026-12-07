@@ -48,21 +48,22 @@ test('rejects impossible OHLC relationships and timestamps outside the accepted 
   assert.equal(candles.length, 0);
 });
 
-test('sorts candles and de-duplicates timestamps using the last valid provider row', () => {
+test('sorts candles and excludes conflicting duplicate timestamps', () => {
   const candles = normalizeUpstoxCandles([
     ['2026-11-27T09:20:00+05:30', 104, 107, 103, 106, 1500, 0],
     ['2026-11-27T09:15:00+05:30', 100, 105, 99, 104, 1200, 0],
     ['2026-11-27T09:20:00+05:30', 104, 108, 103, 107, 1700, 0]
   ], { nowMs });
 
-  assert.equal(candles.length, 2);
-  assert.deepEqual(candles.map(candle => candle.time), [
-    Math.floor(t915 / 1000),
-    Math.floor(t920 / 1000)
-  ]);
-  assert.equal(candles[1].high, 108);
-  assert.equal(candles[1].close, 107);
-  assert.equal(candles[1].volume, 1700);
+  assert.equal(candles.length, 1);
+  assert.equal(candles[0].time, Math.floor(t915 / 1000));
+});
+
+test('keeps identical duplicate rows only once', () => {
+  const row = ['2026-11-27T09:15:00+05:30', 100, 105, 99, 104, 1200, 0];
+  const candles = normalizeUpstoxCandles([row, [...row]], { nowMs });
+  assert.equal(candles.length, 1);
+  assert.equal(candles[0].volume, 1200);
 });
 
 test('returns an empty list for a non-array provider payload', () => {
