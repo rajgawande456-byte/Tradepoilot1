@@ -6,7 +6,7 @@ const DEFAULT_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 function parseCandleTime(value) {
   if (
     typeof value === 'number' ||
-    (typeof value === 'string' && /^\\d+$/.test(value.trim()))
+    (typeof value === 'string' && /^\d+$/.test(value.trim()))
   ) {
     const numeric = Number(value);
     if (!Number.isFinite(numeric) || numeric <= 0) return NaN;
