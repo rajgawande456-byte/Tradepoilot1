@@ -69,3 +69,13 @@ test('keeps identical duplicate rows only once', () => {
 test('returns an empty list for a non-array provider payload', () => {
   assert.deepEqual(normalizeUpstoxCandles(null, { nowMs }), []);
 });
+
+test('recognizes early epoch-millisecond timestamps before the 1e12 boundary', () => {
+  const earlyMs = Date.UTC(2001, 0, 1);
+  const candles = normalizeUpstoxCandles([
+    [earlyMs, 100, 105, 99, 104, 1200, 0]
+  ], { nowMs });
+
+  assert.equal(candles.length, 1);
+  assert.equal(candles[0].time, Math.floor(earlyMs / 1000));
+});
