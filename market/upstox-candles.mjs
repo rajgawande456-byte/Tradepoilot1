@@ -6,11 +6,13 @@ const DEFAULT_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 function parseCandleTime(value) {
   if (
     typeof value === 'number' ||
-    (typeof value === 'string' && /^\d+$/.test(value.trim()))
+    (typeof value === 'string' && /^\\d+$/.test(value.trim()))
   ) {
     const numeric = Number(value);
     if (!Number.isFinite(numeric) || numeric <= 0) return NaN;
-    return Math.floor(numeric > 1e12 ? numeric / 1000 : numeric);
+    // Contemporary epoch seconds are ~1e9 and milliseconds ~1e12.
+    // A 1e12 cutoff misclassifies valid millisecond timestamps from 2000–2001.
+    return Math.floor(numeric > 1e11 ? numeric / 1000 : numeric);
   }
 
   if (typeof value !== 'string' || !value.trim()) return NaN;
