@@ -42,6 +42,7 @@ export function normalizeUpstoxCandles(
     : DEFAULT_FUTURE_TOLERANCE_MS;
   const latestAllowedTime = Math.floor((now + safeTolerance) / 1000);
   const uniqueByTime = new Map();
+  const conflictedTimes = new Set();
 
   for (const row of rows) {
     if (!Array.isArray(row) || row.length < 6) continue;
@@ -74,8 +75,18 @@ export function normalizeUpstoxCandles(
       continue;
     }
 
-    // A later valid row for the same candle time supersedes an earlier copy.
-    uniqueByTime.set(time, { time, open, high, low, close, volume, oi });
+    const normalized = { time, open, high, low, close, volume, oi };
+    const previous = uniqueByTime.get(time);
+    if (previous) {
+      // Exact duplicate rows are harmless; conflicting payloads have no reliable
+      // ordering signal, so exclude that timestamp rather than choosing by array order.
+      if (Object.keys(normalized).some(key => normalized[key] !== previous[key])) {
+        uniqueByTime.delete(time);
+        conflictedTimes.add(time);
+      }
+      continue;
+    }
+    if (!conflictedTimes.has(time)) uniqueByTime.set(time, normalized);
   }
 
   return [...uniqueByTime.values()].sort((a, b) => a.time - b.time);
