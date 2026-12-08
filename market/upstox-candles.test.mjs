@@ -79,3 +79,12 @@ test('recognizes early epoch-millisecond timestamps before the 1e12 boundary', (
   assert.equal(candles.length, 1);
   assert.equal(candles[0].time, Math.floor(earlyMs / 1000));
 });
+
+
+test('caps caller-supplied future tolerance at five minutes', () => {
+  const candles = normalizeUpstoxCandles([
+    ['2026-11-27T11:00:00+05:30', 100, 105, 99, 104, 1200, 0]
+  ], { nowMs, futureToleranceMs: 24 * 60 * 60 * 1000 });
+
+  assert.equal(candles.length, 0);
+});
