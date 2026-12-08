@@ -1,5 +1,6 @@
 const MIN_CANDLE_TIME_SECONDS = Math.floor(Date.UTC(2000, 0, 1) / 1000);
 const DEFAULT_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+const MAX_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 
 // Upstox V3 historical candles are [timestamp, open, high, low, close, volume, oi].
 // Only normalize values that match that provider shape; never fill missing prices.
@@ -39,8 +40,9 @@ export function normalizeUpstoxCandles(
   if (!Array.isArray(rows) || !Number.isFinite(now)) return [];
 
   const tolerance = Number(futureToleranceMs);
+  // Never let caller configuration widen the provider timestamp trust window.
   const safeTolerance = Number.isFinite(tolerance) && tolerance >= 0
-    ? tolerance
+    ? Math.min(tolerance, MAX_FUTURE_TOLERANCE_MS)
     : DEFAULT_FUTURE_TOLERANCE_MS;
   const latestAllowedTime = Math.floor((now + safeTolerance) / 1000);
   const uniqueByTime = new Map();
