@@ -70,8 +70,10 @@ export function normalizeUpstoxCandles(
     if (
       ![open, high, low, close, volume].every(Number.isFinite) ||
       [open, high, low, close].some(value => value <= 0) ||
+      !Number.isSafeInteger(volume) ||
+      (oi !== null && !Number.isSafeInteger(oi)) ||
       volume < 0 ||
-      (oi !== null && (!Number.isFinite(oi) || oi < 0)) ||
+      (oi !== null && oi < 0) ||
       high < Math.max(open, close) ||
       low > Math.min(open, close) ||
       high < low
