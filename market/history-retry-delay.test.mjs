@@ -18,3 +18,9 @@ test('falls back exponentially for missing or malformed headers', () => {
   assert.equal(historyRetryDelayMs('not-a-date', 1, 0), 3000);
   assert.equal(historyRetryDelayMs('', 8, 0), 10000);
 });
+
+test('invalid retry attempt values safely use the first fallback interval', () => {
+  assert.equal(historyRetryDelayMs(null, -1, 0), 1500);
+  assert.equal(historyRetryDelayMs(null, 1.5, 0), 1500);
+  assert.equal(historyRetryDelayMs(null, Infinity, 0), 1500);
+});
