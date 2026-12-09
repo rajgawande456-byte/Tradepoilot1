@@ -88,3 +88,13 @@ test('caps caller-supplied future tolerance at five minutes', () => {
 
   assert.equal(candles.length, 0);
 });
+
+test('rejects fractional and unsafe integer volume or open-interest counts', () => {
+  const rows = [
+    ['2026-11-27T09:15:00+05:30', 100, 105, 99, 104, 1200.5, 0],
+    ['2026-11-27T09:20:00+05:30', 100, 105, 99, 104, 1200, 10.25],
+    ['2026-11-27T09:25:00+05:30', 100, 105, 99, 104, '9007199254740993', 0],
+    ['2026-11-27T09:30:00+05:30', 100, 105, 99, 104, 1200, '9007199254740993']
+  ];
+  assert.deepEqual(normalizeUpstoxCandles(rows, { nowMs }), []);
+});
