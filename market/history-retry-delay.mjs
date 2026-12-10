@@ -6,16 +6,21 @@
 export function historyRetryDelayMs(retryAfter, attempt, now = Date.now()) {
   const value = String(retryAfter ?? '').trim();
   let delay = NaN;
+  let validRetryAfter = false;
 
   // RFC delta-seconds is an integer token, not a decimal or exponent.
-  if (/^\d+$/.test(value)) {
+  if (/^\\d+$/.test(value)) {
     delay = Number(value) * 1000;
+    validRetryAfter = Number.isFinite(delay);
   } else if (value) {
     const dateMs = Date.parse(value);
-    delay = Number.isFinite(dateMs) ? dateMs - now : NaN;
+    if (Number.isFinite(dateMs)) {
+      delay = dateMs - now;
+      validRetryAfter = true;
+    }
   }
 
-  if (!Number.isFinite(delay) || delay < 0) {
+  if (!validRetryAfter) {
     const safeAttempt = Number.isInteger(attempt) && attempt >= 0
       ? Math.min(attempt, 10)
       : 0;
