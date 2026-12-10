@@ -4,8 +4,8 @@ import { historyRetryDelayMs } from './history-retry-delay.mjs';
 
 test('parses Retry-After delta seconds and bounds the wait', () => {
   assert.equal(historyRetryDelayMs('2', 0, 0), 2000);
-  assert.equal(historyRetryDelayMs('0.2', 0, 0), 1000);
-  assert.equal(historyRetryDelayMs('90', 0, 0), 10000);
+  assert.equal(historyRetryDelayMs('0', 0, 0), 1000);
+  assert.equal(historyRetryDelayMs('90', 0, 0), 10000);\n  assert.equal(historyRetryDelayMs('0.2', 0, 0), 1500);\n  assert.equal(historyRetryDelayMs('1e2', 0, 0), 1500);
 });
 
 test('parses HTTP-date Retry-After against supplied clock', () => {
