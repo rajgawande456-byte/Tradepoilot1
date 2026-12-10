@@ -1,18 +1,21 @@
 /**
- * Convert an upstream Retry-After value (seconds or HTTP-date) into a bounded
- * wait. Invalid/missing values use exponential fallback; callers supply attempt
- * number starting at zero. Never wait less than one second or more than ten.
+ * Convert an upstream Retry-After value (delta-seconds or HTTP-date) into a
+ * bounded wait. Invalid/missing values use exponential fallback; callers supply
+ * attempt number starting at zero. Never wait less than one second or more than ten.
  */
 export function historyRetryDelayMs(retryAfter, attempt, now = Date.now()) {
   const value = String(retryAfter ?? '').trim();
-  let delay = Number(value) * 1000;
+  let delay = NaN;
 
-  if (!value || !Number.isFinite(delay) || delay <= 0) {
+  // RFC delta-seconds is an integer token, not a decimal or exponent.
+  if (/^\d+$/.test(value)) {
+    delay = Number(value) * 1000;
+  } else if (value) {
     const dateMs = Date.parse(value);
-    delay = value && Number.isFinite(dateMs) ? dateMs - now : NaN;
+    delay = Number.isFinite(dateMs) ? dateMs - now : NaN;
   }
 
-  if (!Number.isFinite(delay) || delay <= 0) {
+  if (!Number.isFinite(delay) || delay < 0) {
     const safeAttempt = Number.isInteger(attempt) && attempt >= 0
       ? Math.min(attempt, 10)
       : 0;
