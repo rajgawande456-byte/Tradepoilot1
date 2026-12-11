@@ -13,7 +13,10 @@ export function historyRetryDelayMs(retryAfter, attempt, now = Date.now()) {
     delay = Number(value) * 1000;
     validRetryAfter = Number.isFinite(delay);
   } else if (value) {
-    const dateMs = Date.parse(value);
+    // Accept the canonical IMF-fixdate form only. Date.parse alone accepts
+    // non-HTTP strings (for example "tomorrow"), which are not Retry-After dates.
+    const isHttpDate = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \\d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d{4} \\d{2}:\\d{2}:\\d{2} GMT$/.test(value);
+    const dateMs = isHttpDate ? Date.parse(value) : NaN;
     if (Number.isFinite(dateMs)) {
       delay = dateMs - now;
       validRetryAfter = true;
