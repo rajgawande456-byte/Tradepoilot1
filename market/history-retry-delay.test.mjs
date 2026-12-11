@@ -18,7 +18,9 @@ test('parses HTTP-date Retry-After against supplied clock', () => {
 
 test('falls back exponentially for missing or malformed headers', () => {
   assert.equal(historyRetryDelayMs(null, 0, 0), 1500);
-  assert.equal(historyRetryDelayMs('not-a-date', 1, 0), 3000);\n  assert.equal(historyRetryDelayMs('tomorrow', 1, 0), 3000);\n  assert.equal(historyRetryDelayMs('Thu, 01 Jan 2026 00:00:04 UTC', 1, 0), 3000);
+  assert.equal(historyRetryDelayMs('not-a-date', 1, 0), 3000);
+  assert.equal(historyRetryDelayMs('tomorrow', 1, 0), 3000);
+  assert.equal(historyRetryDelayMs('Thu, 01 Jan 2026 00:00:04 UTC', 1, 0), 3000);
   assert.equal(historyRetryDelayMs('', 8, 0), 10000);
 });
 
