@@ -9,13 +9,12 @@ export function historyRetryDelayMs(retryAfter, attempt, now = Date.now()) {
   let validRetryAfter = false;
 
   // RFC delta-seconds is an integer token, not a decimal or exponent.
-  if (/^\\d+$/.test(value)) {
+  if (/^\d+$/.test(value)) {
     delay = Number(value) * 1000;
     validRetryAfter = Number.isFinite(delay);
   } else if (value) {
-    // Accept the canonical IMF-fixdate form only. Date.parse alone accepts
-    // non-HTTP strings (for example "tomorrow"), which are not Retry-After dates.
-    const isHttpDate = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \\d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d{4} \\d{2}:\\d{2}:\\d{2} GMT$/.test(value);
+    // Accept canonical IMF-fixdate only; Date.parse accepts non-HTTP strings too.
+    const isHttpDate = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(value);
     const dateMs = isHttpDate ? Date.parse(value) : NaN;
     if (Number.isFinite(dateMs)) {
       delay = dateMs - now;
