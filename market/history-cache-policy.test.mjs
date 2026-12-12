@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { isTransientHistoryFailure } from './history-cache-policy.mjs';
 
 test('treats upstream 5xx and rate limiting as transient', () => {
+  assert.equal(isTransientHistoryFailure({ status: 408 }), true);
   assert.equal(isTransientHistoryFailure({ status: 429 }), true);
   assert.equal(isTransientHistoryFailure({ status: 502 }), true);
   assert.equal(isTransientHistoryFailure({ status: 503 }), true);
