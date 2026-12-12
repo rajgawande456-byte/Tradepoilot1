@@ -129,12 +129,10 @@ function createUpstoxProvider(env) {
     });
 
     if (!response.ok) {
-      const upstreamBody = await response.text().catch(() => '');
-      // Log only the upstream error body; never log request headers or access tokens.
+      // Do not log upstream bodies: providers may echo sensitive request context.
       console.error('Upstox snapshot upstream error', {
         status: response.status,
-        symbol: safeSymbol,
-        body: upstreamBody.slice(0, 500)
+        symbol: safeSymbol
       });
       throw new MarketDataProviderError(
         'UPSTOX_API_ERROR',
@@ -255,9 +253,8 @@ function createUpstoxProvider(env) {
     const url = new URL('https://api.upstox.com/v3/historical-candle/intraday/' + encodeURIComponent(instrumentKey) + '/' + unit + '/' + providerInterval);
     const response = await fetchHistoryWithThrottle(url, safeSymbol, 'intraday');
     if (!response.ok) {
-      const body = await response.text().catch(() => '');
       console.error('Upstox historical upstream error', {
-        status: response.status, symbol: safeSymbol, body: body.slice(0, 300)
+        status: response.status, symbol: safeSymbol
       });
       const status = response.status >= 400 && response.status < 500
         ? response.status
@@ -297,9 +294,8 @@ function createUpstoxProvider(env) {
         result = await historyResponse.json();
         candles = result?.data?.candles;
       } else {
-        const body = await historyResponse.text().catch(() => '');
         console.error('Upstox historical fallback error', {
-          status: historyResponse.status, symbol: safeSymbol, body: body.slice(0, 400)
+          status: historyResponse.status, symbol: safeSymbol
         });
         // Preserve client/auth failures from the fallback endpoint. Converting
         // these to a generic 502 would classify them as transient and could
