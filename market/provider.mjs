@@ -80,13 +80,11 @@ function createUpstoxProvider(env) {
 
         if (response.status !== 429) return response;
 
-        const body = await response.text().catch(() => '');
         if (attempt === 2) {
           console.error('Upstox historical rate limit persisted', {
             symbol: safeSymbol,
             endpoint: endpointLabel,
-            status: response.status,
-            body: body.slice(0, 300)
+            status: response.status
           });
           throw new MarketDataProviderError(
             'UPSTOX_HISTORY_RATE_LIMITED',
