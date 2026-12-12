@@ -20,7 +20,7 @@ export function isTransientHistoryFailure(error) {
   const status = Number(error?.status);
   // Rate limiting is an upstream availability condition: callers may use only
   // their already-validated, age-bounded cache and must label it stale.
-  if (status === 429 || (Number.isFinite(status) && status >= 500 && status <= 599)) {
+  if (status === 408 || status === 429 || (Number.isFinite(status) && status >= 500 && status <= 599)) {
     return true;
   }
 
