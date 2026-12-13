@@ -77,3 +77,16 @@ test('uses a valid provider trade timestamp when envelope timestamp is absent', 
 
   assert.equal(tick?.asOf, iso);
 });
+
+
+test('converts numeric timestamp strings across supported epoch units', () => {
+  for (const value of [
+    String(now / 1000),
+    String(now),
+    String(now * 1000),
+    String(now * 1e6),
+    `  ${now}  `
+  ]) {
+    assert.equal(toEpochMilliseconds(value), now, JSON.stringify(value));
+  }
+});
