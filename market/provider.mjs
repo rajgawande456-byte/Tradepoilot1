@@ -232,8 +232,7 @@ function createUpstoxProvider(env) {
       timestamp: freshness.timestamp,
       freshnessMs: freshness.freshnessMs,
       freshnessStatus: freshness.freshnessStatus,
-      receivedAt: new Date().toISOString(),
-      raw: quote
+      receivedAt: new Date().toISOString()
     };
   }
 
