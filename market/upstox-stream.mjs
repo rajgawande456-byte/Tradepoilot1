@@ -3,6 +3,7 @@ import protobuf from 'protobufjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeUpstoxFeedTick } from './upstox-timestamp.mjs';
+import { isAllowedUpstoxFeedUrl } from './upstox-feed-url.mjs';
 
 const KEYS = {
   'NIFTY 50': 'NSE_INDEX|Nifty 50',
@@ -50,8 +51,8 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
 
       const body = await auth.json();
       const url = body?.data?.authorized_redirect_uri;
-      if (typeof url !== 'string' || !url.startsWith('wss://')) {
-        throw new Error('Secure feed URL missing');
+      if (!isAllowedUpstoxFeedUrl(url)) {
+        throw new Error('Secure Upstox feed URL missing or not allow-listed');
       }
 
       const FeedResponse = await getFeedType();
@@ -91,9 +92,6 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
               feed.fullFeed?.marketFF?.ltpc ||
               feed.firstLevelWithGreeks?.ltpc;
 
-            // Normalize only provider-supplied timestamps. Invalid envelope
-            // timestamps may fall back to the instrument trade time, never to
-            // the local receipt clock.
             const tick = normalizeUpstoxFeedTick(symbol, ltpc, obj.currentTs);
             if (!tick) continue;
 
