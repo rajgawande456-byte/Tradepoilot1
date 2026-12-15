@@ -3,9 +3,17 @@ import crypto from 'node:crypto';
 import { websocketAcceptKey, MarketStreamError } from './stream.mjs';
 
 export function isWebSocketUpgrade(req) {
+  const headers = req?.headers || {};
+  const key = String(headers['sec-websocket-key'] || '').trim();
+  const decoded = /^[A-Za-z0-9+/]{22}==$/.test(key)
+    ? Buffer.from(key, 'base64')
+    : Buffer.alloc(0);
+
   return (
-    String(req.headers.upgrade || '').toLowerCase() === 'websocket' &&
-    String(req.headers['sec-websocket-key'] || '').length > 0
+    String(headers.upgrade || '').toLowerCase() === 'websocket' &&
+    String(headers['sec-websocket-version'] || '') === '13' &&
+    decoded.length === 16 &&
+    decoded.toString('base64') === key
   );
 }
 
