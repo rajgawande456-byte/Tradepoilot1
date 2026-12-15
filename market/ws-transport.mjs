@@ -4,7 +4,7 @@ import { websocketAcceptKey, MarketStreamError } from './stream.mjs';
 
 export function isWebSocketUpgrade(req) {
   const headers = req?.headers || {};
-  const key = String(headers['sec-websocket-key'] || '').trim();
+  const key = String(headers['sec-websocket-key'] || '');
   const decoded = /^[A-Za-z0-9+/]{22}==$/.test(key)
     ? Buffer.from(key, 'base64')
     : Buffer.alloc(0);
