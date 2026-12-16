@@ -3,7 +3,7 @@ import { normalizeTick, validateSequenceAndFreshness } from './tick.mjs';
 
 import { createMarketStream, websocketAcceptKey, isAllowedSymbol } from './market/stream.mjs';
 
-import { verifyWebSocketAccess } from './market/ws-transport.mjs';
+import { verifyWebSocketAccess, isWebSocketUpgrade } from './market/ws-transport.mjs';
 
 const now = new Date().toISOString();
 const good = { symbol: 'NIFTY 50', sequence: 1, price: 25000, asOf: now };
@@ -24,4 +24,19 @@ assert.equal(stream.clientCount(), 0);
 assert.throws(() => createMarketStream({ provider: null }).publish(good), /configured/);
 assert.throws(() => verifyWebSocketAccess({ headers: {} }, { expectedToken: 'server-token' }), /authentication is required/);
 assert.equal(websocketAcceptKey('dGhlIHNhbXBsZSBub25jZQ=='), 's3pPLMBiTxaQ9kYGzzhZRbK+xOo=');
+const validHandshake = {
+  headers: {
+    upgrade: 'websocket',
+    connection: 'keep-alive, Upgrade',
+    'sec-websocket-version': '13',
+    'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ=='
+  }
+};
+assert.equal(isWebSocketUpgrade(validHandshake), true);
+assert.equal(isWebSocketUpgrade({
+  headers: { ...validHandshake.headers, connection: 'keep-alive' }
+}), false);
+assert.equal(isWebSocketUpgrade({
+  headers: { ...validHandshake.headers, connection: 'notupgrade' }
+}), false);
 console.log('market-stream.test.mjs: PASS');
