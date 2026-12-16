@@ -9,7 +9,12 @@ export function isWebSocketUpgrade(req) {
     ? Buffer.from(key, 'base64')
     : Buffer.alloc(0);
 
+  const connectionTokens = String(headers.connection || '')
+    .split(',')
+    .map(value => value.trim().toLowerCase());
+
   return (
+    connectionTokens.includes('upgrade') &&
     String(headers.upgrade || '').toLowerCase() === 'websocket' &&
     String(headers['sec-websocket-version'] || '') === '13' &&
     decoded.length === 16 &&
