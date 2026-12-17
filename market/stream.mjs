@@ -40,8 +40,15 @@ export function createMarketStream({ provider = null, maxAgeMs = 15000 } = {}) {
     const message = JSON.stringify({ type: 'market_tick', data: validated });
     for (const [client, subscribedSymbol] of clients) {
       if (subscribedSymbol !== validated.symbol) continue;
-      try { client.send(message); }
-      catch {
+      try {
+        // A false write result means Node's socket buffer is saturated. Do not
+        // keep feeding ticks to a slow dashboard client: close it so it can
+        // reconnect and receive current data instead of accumulating stale ticks.
+        if (client.send(message) === false) {
+          clients.delete(client);
+          try { client.close?.(1013); } catch {}
+        }
+      } catch {
         clients.delete(client);
         try { client.close?.(1011); } catch {}
       }
@@ -58,8 +65,18 @@ export function createMarketStream({ provider = null, maxAgeMs = 15000 } = {}) {
       const safeSymbol = String(symbol || '').trim();
       authorizeSymbol(safeSymbol);
       clients.set(socket, safeSymbol);
-      socket.send(JSON.stringify({ type: 'stream_status', status: 'connected', symbol: safeSymbol, transport: 'websocket' }));
-      return () => clients.delete(socket);
+      const cleanup = () => clients.delete(socket);
+      try {
+        if (socket.send(JSON.stringify({ type: 'stream_status', status: 'connected', symbol: safeSymbol, transport: 'websocket' })) === false) {
+          cleanup();
+          try { socket.close?.(1013); } catch {}
+          return cleanup;
+        }
+      } catch (error) {
+        cleanup();
+        throw error;
+      }
+      return cleanup;
     },
     publish,
     clientCount: () => clients.size,
