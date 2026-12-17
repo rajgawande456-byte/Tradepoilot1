@@ -47,18 +47,29 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
         }
       );
 
+      // Shutdown may happen while authorization is in flight. Do not create
+      // a new transport after the caller has stopped this stream.
+      if (stopped) return;
       if (!auth.ok) throw new Error('Feed authorization HTTP ' + auth.status);
 
       const body = await auth.json();
+      if (stopped) return;
+
       const url = body?.data?.authorized_redirect_uri;
       if (!isAllowedUpstoxFeedUrl(url)) {
         throw new Error('Secure Upstox feed URL missing or not allow-listed');
       }
 
       const FeedResponse = await getFeedType();
+      if (stopped) return;
+
       ws = new WebSocket(url, { followRedirects: true, handshakeTimeout: 15000 });
 
       ws.on('open', () => {
+        if (stopped) {
+          ws.close();
+          return;
+        }
         attempt = 0;
         onStatus('connected');
         ws.send(Buffer.from(JSON.stringify({
@@ -69,7 +80,7 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
       });
 
       ws.on('message', (data, isBinary) => {
-        if (!isBinary) return;
+        if (stopped || !isBinary) return;
 
         try {
           const decoded = FeedResponse.decode(data);
@@ -116,8 +127,10 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
         schedule();
       });
     } catch (error) {
-      onStatus('error:' + (error?.message || 'connection_failed'));
-      schedule();
+      if (!stopped) {
+        onStatus('error:' + (error?.message || 'connection_failed'));
+        schedule();
+      }
     }
   }
 
