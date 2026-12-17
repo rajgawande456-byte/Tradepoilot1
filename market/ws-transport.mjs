@@ -60,7 +60,8 @@ export function createWebSocketClient(socket) {
         header.writeBigUInt64BE(BigInt(body.length), 2);
       }
 
-      socket.write(Buffer.concat([header, body]));
+      if (socket.destroyed || socket.writableEnded) return false;
+      return socket.write(Buffer.concat([header, body]));
     },
 
     close(code = 1000) {
