@@ -12,6 +12,7 @@ const KEYS = {
 };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const STABLE_CONNECTION_MS = 30000;
 let rootPromise;
 
 function getFeedType() {
@@ -29,6 +30,7 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
   let stopped = false;
   let ws = null;
   let timer = null;
+  let stabilityTimer = null;
   let attempt = 0;
   let seq = 0;
 
@@ -71,7 +73,13 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
           socket.close();
           return;
         }
-        attempt = 0;
+        // A brief open followed by a close is still a failed connection.
+        // Reset exponential backoff only after a sustained healthy session.
+        if (stabilityTimer) clearTimeout(stabilityTimer);
+        stabilityTimer = setTimeout(() => {
+          stabilityTimer = null;
+          if (!stopped && ws === socket) attempt = 0;
+        }, STABLE_CONNECTION_MS);
         onStatus('connected');
         socket.send(Buffer.from(JSON.stringify({
           guid: 'tradepilot-' + Date.now(),
@@ -128,6 +136,10 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
       socket.on('close', () => {
         if (stopped || ws !== socket) return;
         ws = null;
+        if (stabilityTimer) {
+          clearTimeout(stabilityTimer);
+          stabilityTimer = null;
+        }
         onStatus('disconnected');
         schedule();
       });
@@ -154,6 +166,7 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
   return () => {
     stopped = true;
     if (timer) clearTimeout(timer);
+    if (stabilityTimer) clearTimeout(stabilityTimer);
     if (ws) {
       ws.removeAllListeners('close');
       ws.close();
