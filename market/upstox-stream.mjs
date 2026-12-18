@@ -63,24 +63,25 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
       const FeedResponse = await getFeedType();
       if (stopped) return;
 
-      ws = new WebSocket(url, { followRedirects: true, handshakeTimeout: 15000 });
+      const socket = new WebSocket(url, { followRedirects: true, handshakeTimeout: 15000 });
+      ws = socket;
 
-      ws.on('open', () => {
-        if (stopped) {
-          ws.close();
+      socket.on('open', () => {
+        if (stopped || ws !== socket) {
+          socket.close();
           return;
         }
         attempt = 0;
         onStatus('connected');
-        ws.send(Buffer.from(JSON.stringify({
+        socket.send(Buffer.from(JSON.stringify({
           guid: 'tradepilot-' + Date.now(),
           method: 'sub',
           data: { mode: 'full', instrumentKeys: Object.values(KEYS) }
         })), { binary: true });
       });
 
-      ws.on('message', (data, isBinary) => {
-        if (stopped || !isBinary) return;
+      socket.on('message', (data, isBinary) => {
+        if (stopped || ws !== socket || !isBinary) return;
 
         try {
           const decoded = FeedResponse.decode(data);
@@ -121,8 +122,12 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
         }
       });
 
-      ws.on('error', () => onStatus('error'));
-      ws.on('close', () => {
+      socket.on('error', () => {
+        if (!stopped && ws === socket) onStatus('error');
+      });
+      socket.on('close', () => {
+        if (stopped || ws !== socket) return;
+        ws = null;
         onStatus('disconnected');
         schedule();
       });
