@@ -15,6 +15,7 @@ test('rejects insecure, non-approved, credentialed and nonstandard-port URLs', (
     'wss://upstox.com.evil.example/feed',
     'wss://unrelated.upstox.com/feed',
     'wss://feed.upstox.com:8443/socket',
+    'wss://feed.upstox.com/socket#fragment',
     'wss://user:pass@feed.upstox.com/feed',
     'not a url',
     '',
