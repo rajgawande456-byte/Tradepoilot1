@@ -16,5 +16,6 @@ export function isAllowedUpstoxFeedUrl(value) {
     !url.username &&
     !url.password &&
     !url.port &&
+    !url.hash &&
     ALLOWED_HOSTS.has(url.hostname.toLowerCase());
 }
