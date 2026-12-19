@@ -65,7 +65,7 @@ export function startUpstoxStream({ token, marketStream, onStatus = () => {} } =
       const FeedResponse = await getFeedType();
       if (stopped) return;
 
-      const socket = new WebSocket(url, { followRedirects: true, handshakeTimeout: 15000 });
+      const socket = new WebSocket(url, { followRedirects: false, handshakeTimeout: 15000 });
       ws = socket;
 
       socket.on('open', () => {
