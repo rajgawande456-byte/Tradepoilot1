@@ -9,6 +9,11 @@ function parseProviderTimestamp(value) {
     return NaN;
   }
   if (typeof value !== 'string' || !value.trim()) return NaN;
+
+  // Provider strings must carry an explicit timezone. Date.parse alone accepts
+  // locale-dependent and timezone-less strings that can shift market timestamps.
+  const isoWithTimezone = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+  if (!isoWithTimezone.test(value)) return NaN;
   return Date.parse(value);
 }
 
