@@ -90,3 +90,21 @@ test('converts numeric timestamp strings across supported epoch units', () => {
     assert.equal(toEpochMilliseconds(value), now, JSON.stringify(value));
   }
 });
+
+test('rejects ISO timestamps without an explicit timezone', () => {
+  for (const value of [
+    '2026-11-26T00:00:00',
+    '2026-11-26',
+    'tomorrow',
+    ''
+  ]) {
+    assert.equal(toEpochMilliseconds(value), NaN, JSON.stringify(value));
+  }
+});
+
+test('accepts timezone-qualified ISO timestamps with UTC offsets', () => {
+  assert.equal(
+    toEpochMilliseconds('2026-11-26T05:30:00+05:30'),
+    now
+  );
+});
