@@ -5,7 +5,11 @@ export function toEpochMilliseconds(value) {
   if (value == null || value === '') return NaN;
 
   if (typeof value === 'string' && !/^\d+$/.test(value.trim())) {
-    const parsed = Date.parse(value);
+    // Provider ISO timestamps must include an explicit timezone; Date.parse
+    // otherwise interprets timezone-less values in the server's local zone.
+    const isoWithTimezone = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+    if (!isoWithTimezone.test(value.trim())) return NaN;
+    const parsed = Date.parse(value.trim());
     return Number.isFinite(parsed) ? parsed : NaN;
   }
 
