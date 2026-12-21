@@ -108,3 +108,24 @@ test('accepts timezone-qualified ISO timestamps with UTC offsets', () => {
     now
   );
 });
+
+test('rejects impossible calendar dates and out-of-range time or offset fields', () => {
+  for (const value of [
+    '2026-02-29T12:00:00Z',
+    '2024-02-30T12:00:00Z',
+    '2026-13-01T12:00:00Z',
+    '2026-04-31T12:00:00Z',
+    '2026-11-26T24:00:00Z',
+    '2026-11-26T12:60:00Z',
+    '2026-11-26T12:00:60Z',
+    '2026-11-26T12:00:00+24:00',
+    '2026-11-26T12:00:00+05:60'
+  ]) {
+    assert.equal(toEpochMilliseconds(value), NaN, value);
+  }
+
+  assert.equal(
+    toEpochMilliseconds('2024-02-29T12:00:00Z'),
+    Date.parse('2024-02-29T12:00:00Z')
+  );
+});
