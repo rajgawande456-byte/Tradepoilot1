@@ -129,3 +129,16 @@ test('rejects impossible calendar dates and out-of-range time or offset fields',
     Date.parse('2024-02-29T12:00:00Z')
   );
 });
+
+test('normalizes fractional ISO timestamps with positive and negative UTC offsets', () => {
+  const cases = [
+    ['2026-11-26T05:30:00.1+05:30', Date.parse('2026-11-26T00:00:00.100Z')],
+    ['2026-11-26T05:30:00.123+05:30', Date.parse('2026-11-26T00:00:00.123Z')],
+    ['2026-11-25T19:00:00.456-05:00', Date.parse('2026-11-26T00:00:00.456Z')],
+    ['2026-11-26T00:00:00.123456789Z', Date.parse('2026-11-26T00:00:00.123Z')]
+  ];
+
+  for (const [value, expected] of cases) {
+    assert.equal(toEpochMilliseconds(value), expected, value);
+  }
+});
