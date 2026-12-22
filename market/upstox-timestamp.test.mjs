@@ -53,6 +53,16 @@ test('does not fabricate a timestamp when provider timestamps are missing', () =
   assert.equal(normalizeUpstoxFeedTick('NIFTY 50', { ltp: 26000, ltt: 'invalid' }, undefined, now), null);
 });
 
+test('rejects coercible non-number quote values', () => {
+  for (const price of [true, false, [], [26100], {}, '']) {
+    assert.equal(
+      normalizeUpstoxFeedTick('NIFTY 50', { ltp: price, ltt: now }, null, now),
+      null,
+      String(price)
+    );
+  }
+});
+
 test('rejects invalid prices, invalid symbols, pre-2000 timestamps and far-future timestamps', () => {
   for (const price of [0, -1, NaN, Infinity, 'not-a-price']) {
     assert.equal(
