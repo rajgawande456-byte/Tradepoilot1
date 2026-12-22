@@ -49,3 +49,37 @@ test('rejects ambiguous or unsafe numeric epoch timestamps', () => {
     error => error.code === 'INVALID_PROVIDER_EVENT'
   );
 });
+
+test('rejects coercible non-numeric symbols, prices and sequences', () => {
+  const timestamp = Date.now() - 1000;
+  for (const symbol of [true, 50, {}, []]) {
+    assert.throws(
+      () => normalizeTick({ symbol, sequence: 44, price: 25000, timestamp }),
+      error => error.code === 'INVALID_PROVIDER_EVENT'
+    );
+  }
+  for (const price of [true, false, [], [25000], {}, '']) {
+    assert.throws(
+      () => normalizeTick({ symbol: 'NIFTY 50', sequence: 45, price, timestamp }),
+      error => error.code === 'INVALID_PROVIDER_EVENT'
+    );
+  }
+  for (const sequence of [true, false, [], [46], {}, '']) {
+    assert.throws(
+      () => normalizeTick({ symbol: 'NIFTY 50', sequence, price: 25000, timestamp }),
+      error => error.code === 'INVALID_PROVIDER_EVENT'
+    );
+  }
+});
+
+test('accepts numeric strings from providers without accepting boolean coercion', () => {
+  const timestamp = Date.now() - 1000;
+  const tick = normalizeTick({
+    symbol: 'NIFTY 50',
+    sequence: '47',
+    price: '25001.5',
+    timestamp
+  });
+  assert.equal(tick.sequence, 47);
+  assert.equal(tick.price, 25001.5);
+});
