@@ -47,7 +47,14 @@ export function toEpochMilliseconds(value) {
 }
 
 export function normalizeUpstoxFeedTick(symbol, ltpc, currentTs, nowMs = Date.now()) {
-  const price = Number(ltpc?.ltp);
+  const rawPrice = ltpc?.ltp;
+  // Accept only provider numbers or non-empty numeric strings. Number(true)
+  // and Number([value]) are coercible but are not valid quote representations.
+  const price = typeof rawPrice === 'number'
+    ? rawPrice
+    : typeof rawPrice === 'string' && rawPrice.trim() !== ''
+      ? Number(rawPrice.trim())
+      : NaN;
   let timestampMs = toEpochMilliseconds(currentTs);
 
   // The feed envelope timestamp is preferred. Use the instrument trade
