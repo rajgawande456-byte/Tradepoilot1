@@ -17,11 +17,20 @@ function parseProviderTimestamp(value) {
   return Date.parse(value);
 }
 
+function parseFiniteNumber(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value.trim());
+    return Number.isFinite(parsed) ? parsed : NaN;
+  }
+  return NaN;
+}
+
 export function normalizeTick(raw, providerName = 'verified-provider') {
   if (!raw || typeof raw !== 'object') throw new MarketDataProviderError('INVALID_PROVIDER_EVENT', 'Provider event must be an object.');
-  const symbol = String(raw.symbol || '').trim();
-  const sequence = Number(raw.sequence ?? raw.seq);
-  const price = Number(raw.price ?? raw.last);
+  const symbol = typeof raw.symbol === 'string' ? raw.symbol.trim() : '';
+  const sequence = parseFiniteNumber(raw.sequence ?? raw.seq);
+  const price = parseFiniteNumber(raw.price ?? raw.last);
   const timestampValue = raw.asOf ?? raw.timestamp ?? raw.ts;
   const timestamp = parseProviderTimestamp(timestampValue);
   if (!symbol || !Number.isSafeInteger(sequence) || sequence < 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(timestamp)) {
