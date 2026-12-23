@@ -83,3 +83,24 @@ test('accepts numeric strings from providers without accepting boolean coercion'
   assert.equal(tick.sequence, 47);
   assert.equal(tick.price, 25001.5);
 });
+
+test('rejects empty, oversized, and control-character market symbols', () => {
+  const timestamp = Date.now() - 1000;
+  for (const symbol of ['', '   ', 'NIFTY\\n50', 'BANK\\u000050', 'X'.repeat(129)]) {
+    assert.throws(
+      () => normalizeTick({ symbol, sequence: 48, price: 25000, timestamp }),
+      error => error.code === 'INVALID_PROVIDER_EVENT'
+    );
+  }
+});
+
+test('preserves ordinary provider symbols with spaces and separators', () => {
+  const timestamp = Date.now() - 1000;
+  const tick = normalizeTick({
+    symbol: 'NSE_INDEX|Nifty 50',
+    sequence: 49,
+    price: 25000,
+    timestamp
+  });
+  assert.equal(tick.symbol, 'NSE_INDEX|Nifty 50');
+});
