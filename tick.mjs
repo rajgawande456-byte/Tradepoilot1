@@ -29,11 +29,14 @@ function parseFiniteNumber(value) {
 export function normalizeTick(raw, providerName = 'verified-provider') {
   if (!raw || typeof raw !== 'object') throw new MarketDataProviderError('INVALID_PROVIDER_EVENT', 'Provider event must be an object.');
   const symbol = typeof raw.symbol === 'string' ? raw.symbol.trim() : '';
+  // Keep provider-controlled identifiers bounded and free of control characters
+  // before they are propagated to logs, subscriptions, or browser clients.
+  const validSymbol = symbol.length > 0 && symbol.length <= 128 && !/[\u0000-\u001f\u007f]/.test(symbol);
   const sequence = parseFiniteNumber(raw.sequence ?? raw.seq);
   const price = parseFiniteNumber(raw.price ?? raw.last);
   const timestampValue = raw.asOf ?? raw.timestamp ?? raw.ts;
   const timestamp = parseProviderTimestamp(timestampValue);
-  if (!symbol || !Number.isSafeInteger(sequence) || sequence < 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(timestamp)) {
+  if (!validSymbol || !Number.isSafeInteger(sequence) || sequence < 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(timestamp)) {
     throw new MarketDataProviderError('INVALID_PROVIDER_EVENT', 'Provider event failed symbol/sequence/price/timestamp validation.');
   }
   return { symbol, sequence, price, asOf: new Date(timestamp).toISOString(), provider: providerName };
