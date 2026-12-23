@@ -86,7 +86,7 @@ test('accepts numeric strings from providers without accepting boolean coercion'
 
 test('rejects empty, oversized, and control-character market symbols', () => {
   const timestamp = Date.now() - 1000;
-  for (const symbol of ['', '   ', 'NIFTY\\n50', 'BANK\\u000050', 'X'.repeat(129)]) {
+  for (const symbol of ['', '   ', 'NIFTY\n50', 'BANK\u000050', 'X'.repeat(129)]) {
     assert.throws(
       () => normalizeTick({ symbol, sequence: 48, price: 25000, timestamp }),
       error => error.code === 'INVALID_PROVIDER_EVENT'
