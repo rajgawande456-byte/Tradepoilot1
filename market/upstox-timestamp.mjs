@@ -29,7 +29,9 @@ export function toEpochMilliseconds(value) {
     if (zone !== 'Z') {
       const offsetHour = Number(offsetHourText);
       const offsetMinute = Number(offsetMinuteText);
-      if (offsetHour > 23 || offsetMinute > 59) return NaN;
+      // ISO-8601 civil offsets are bounded by ±14:00.
+      if (offsetHour > 14 || offsetMinute > 59 ||
+          (offsetHour === 14 && offsetMinute !== 0)) return NaN;
     }
 
     const parsed = Date.parse(value.trim());
