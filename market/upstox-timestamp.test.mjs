@@ -140,6 +140,21 @@ test('rejects impossible calendar dates and out-of-range time or offset fields',
   );
 });
 
+test('enforces the ISO-8601 timezone offset boundary', () => {
+  assert.equal(
+    toEpochMilliseconds('2026-11-26T14:00:00+14:00'),
+    Date.parse('2026-11-26T00:00:00Z')
+  );
+  for (const value of [
+    '2026-11-26T14:01:00+14:01',
+    '2026-11-26T00:00:00+14:30',
+    '2026-11-26T00:00:00+15:00',
+    '2026-11-26T00:00:00-15:00'
+  ]) {
+    assert.equal(toEpochMilliseconds(value), NaN, value);
+  }
+});
+
 test('normalizes fractional ISO timestamps with positive and negative UTC offsets', () => {
   const cases = [
     ['2026-11-26T05:30:00.1+05:30', Date.parse('2026-11-26T00:00:00.100Z')],
