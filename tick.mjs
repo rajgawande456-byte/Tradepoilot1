@@ -10,10 +10,26 @@ function parseProviderTimestamp(value) {
   }
   if (typeof value !== 'string' || !value.trim()) return NaN;
 
-  // Provider strings must carry an explicit timezone. Date.parse alone accepts
-  // locale-dependent and timezone-less strings that can shift market timestamps.
-  const isoWithTimezone = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
-  if (!isoWithTimezone.test(value)) return NaN;
+  // Require timezone-qualified ISO timestamps and validate their calendar fields
+  // before Date.parse, which may normalize impossible dates in some runtimes.
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|([+-])(\d{2}):(\d{2}))$/.exec(value);
+  if (!match) return NaN;
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, zone, , offsetHourText, offsetMinuteText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const second = Number(secondText);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth ||
+      hour > 23 || minute > 59 || second > 59) return NaN;
+  if (zone !== 'Z') {
+    const offsetHour = Number(offsetHourText);
+    const offsetMinute = Number(offsetMinuteText);
+    if (offsetHour > 14 || offsetMinute > 59 ||
+        (offsetHour === 14 && offsetMinute !== 0)) return NaN;
+  }
   return Date.parse(value);
 }
 
