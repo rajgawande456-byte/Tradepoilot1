@@ -104,3 +104,32 @@ test('preserves ordinary provider symbols with spaces and separators', () => {
   });
   assert.equal(tick.symbol, 'NSE_INDEX|Nifty 50');
 });
+
+test('rejects impossible calendar dates and invalid ISO time components', () => {
+  const invalidTimestamps = [
+    '2026-02-29T10:00:00Z',
+    '2026-04-31T10:00:00Z',
+    '2026-13-01T10:00:00Z',
+    '2026-01-01T24:00:00Z',
+    '2026-01-01T10:60:00Z',
+    '2026-01-01T10:00:60Z',
+    '2026-01-01T10:00:00+14:01',
+    '2026-01-01T10:00:00+05:60'
+  ];
+  for (const timestamp of invalidTimestamps) {
+    assert.throws(
+      () => normalizeTick({ symbol: 'NIFTY 50', sequence: 50, price: 25000, timestamp }),
+      error => error.code === 'INVALID_PROVIDER_EVENT'
+    );
+  }
+});
+
+test('accepts leap-day timestamps only in leap years', () => {
+  const valid = normalizeTick({
+    symbol: 'NIFTY 50',
+    sequence: 51,
+    price: 25000,
+    timestamp: '2024-02-29T10:00:00+05:30'
+  });
+  assert.equal(valid.asOf, '2024-02-29T04:30:00.000Z');
+});
