@@ -183,6 +183,30 @@ test('rejects malformed live candle data and keeps valid historical bars', () =>
   assert.deepEqual(merged, history);
 });
 
+test('rejects coercible non-numeric OHLCV fields during history reconciliation', () => {
+  const valid = { time: 1795751100, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 };
+  for (const field of ['time', 'open', 'high', 'low', 'close', 'volume']) {
+    for (const invalid of [true, false, [], [25000], {}, '']) {
+      const malformed = { ...valid, [field]: invalid };
+      assert.deepEqual(
+        mergeHistoryWithLiveCandle([malformed], null),
+        [],
+        `rejects ${field}=${JSON.stringify(invalid)}`
+      );
+    }
+  }
+});
+
+test('continues accepting finite numeric strings from serialized chart history', () => {
+  const candle = { time: '1795751100', open: '25000', high: '25010', low: '24990', close: '25002', volume: '1200' };
+  const merged = mergeHistoryWithLiveCandle([candle], null);
+  assert.equal(merged.length, 1);
+  assert.deepEqual(
+    [merged[0].time, merged[0].open, merged[0].high, merged[0].low, merged[0].close, merged[0].volume],
+    [1795751100, 25000, 25010, 24990, 25002, 1200]
+  );
+});
+
 test('de-duplicates historical timestamps and rejects invalid volume', () => {
   const merged = mergeHistoryWithLiveCandle([
     { time: 1795751100, open: 25000, high: 25010, low: 24990, close: 25002, volume: 1200 },
