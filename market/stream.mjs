@@ -64,7 +64,7 @@ export function createMarketStream({ provider = null, maxAgeMs = 15000 } = {}) {
     allowedSymbols: [...ALLOWED_SYMBOLS],
     addClient(socket, symbol) {
       if (!provider) throw new MarketStreamError('MARKET_DATA_NOT_CONFIGURED', 'No verified market-data provider is configured.');
-      const safeSymbol = String(symbol || '').trim();
+      const safeSymbol = typeof symbol === 'string' ? symbol.trim() : symbol;
       authorizeSymbol(safeSymbol);
       clients.set(socket, safeSymbol);
       const cleanup = () => clients.delete(socket);
