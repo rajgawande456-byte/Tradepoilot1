@@ -14,7 +14,9 @@ export class MarketStreamError extends Error {
 const ALLOWED_SYMBOLS = new Set(['NIFTY 50', 'BANKNIFTY', 'FINNIFTY']);
 
 export function isAllowedSymbol(symbol) {
-  return ALLOWED_SYMBOLS.has(String(symbol || '').trim());
+  // Symbols are identifiers, not values to coerce. Reject objects, arrays,
+  // booleans, and numbers rather than invoking attacker-controlled toString().
+  return typeof symbol === 'string' && ALLOWED_SYMBOLS.has(symbol.trim());
 }
 
 export function createMarketStream({ provider = null, maxAgeMs = 15000 } = {}) {
