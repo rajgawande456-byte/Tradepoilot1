@@ -79,8 +79,16 @@ export function applyLiveTick({
 }
 
 
+function isChartNumberInput(value) {
+  return typeof value === 'number' ||
+    (typeof value === 'string' && value.trim() !== '');
+}
+
 function isValidChartCandle(candle) {
-  if (!candle || typeof candle !== 'object') return false;
+  if (!candle || typeof candle !== 'object' || Array.isArray(candle)) return false;
+  if (![candle.time, candle.open, candle.high, candle.low, candle.close]
+    .every(isChartNumberInput)) return false;
+  if (candle.volume != null && !isChartNumberInput(candle.volume)) return false;
   const time = Number(candle.time);
   const open = Number(candle.open);
   const high = Number(candle.high);
