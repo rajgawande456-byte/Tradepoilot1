@@ -59,7 +59,9 @@ export function applyLiveTick({
   if (seconds < sessionAnchor) sessionAnchor -= 86400;
   const bucket = sessionAnchor + Math.floor((seconds - sessionAnchor) / Number(intervalSeconds)) * Number(intervalSeconds);
   const lastBar = candles.length ? candles[candles.length - 1] : null;
-  if (lastBar && (!Number.isFinite(Number(lastBar.time)) || bucket < Number(lastBar.time))) {
+  // Never use a malformed chart tail as the base of a new live OHLC update.
+  if (lastBar && !isValidChartCandle(lastBar)) return rejected('invalid_last_candle');
+  if (lastBar && bucket < Number(lastBar.time)) {
     return rejected('older_than_chart');
   }
 
