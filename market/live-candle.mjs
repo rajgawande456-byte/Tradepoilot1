@@ -1,3 +1,5 @@
+import { toEpochMilliseconds } from './upstox-timestamp.mjs';
+
 const SUPPORTED_INTERVALS = new Set([60, 300, 900, 3600]);
 const NSE_SESSION_OPEN_UTC_SECONDS = 3 * 60 * 60 + 45 * 60; // 09:15 IST
 const NSE_IST_OFFSET_MS = 330 * 60 * 1000;
@@ -32,7 +34,9 @@ export function applyLiveTick({
   if (typeof tick.price !== 'number' || !Number.isFinite(tick.price) || tick.price <= 0) return rejected('invalid_price');
   if (typeof tick.asOf !== 'string' || !tick.asOf.trim()) return rejected('missing_timestamp');
 
-  const timestampMs = Date.parse(tick.asOf);
+  // Reuse the provider's strict parser: local-time and impossible ISO strings
+  // must never be interpreted using the server's timezone or Date.parse alone.
+  const timestampMs = toEpochMilliseconds(tick.asOf);
   const maxAge = Number(maxAgeMs);
   const providerFreshness = tick.freshnessMs;
   if (!Number.isFinite(timestampMs)) return rejected('invalid_timestamp');
