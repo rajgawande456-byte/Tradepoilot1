@@ -36,6 +36,20 @@ test('updates the current candle OHLC and preserves historical volume', () => {
   );
 });
 
+test('rejects malformed last chart candle instead of propagating invalid OHLC values', () => {
+  const malformedCandles = [
+    [{ time: 1795751100, open: 25000, high: 24990, low: 24980, close: 25000, volume: 100 }],
+    [{ time: 1795751100, open: 25000, high: true, low: 24980, close: 25000, volume: 100 }],
+    [{ time: 1795751100, open: 25000, high: 25010, low: 24980, close: 25000, volume: -1 }]
+  ];
+  for (const candles of malformedCandles) {
+    const result = applyLiveTick({ ...options, candles, tick: tick() });
+    assert.equal(result.accepted, false);
+    assert.equal(result.reason, 'invalid_last_candle');
+    assert.equal(result.candles, undefined);
+  }
+});
+
 test('starts a new interval candle when the timestamp enters the next bucket', () => {
   const first = applyLiveTick({ ...options, tick: tick() });
   const second = applyLiveTick({
