@@ -217,3 +217,27 @@ test('de-duplicates historical timestamps and rejects invalid volume', () => {
   assert.equal(merged[0].close, 25004);
   assert.equal(merged[0].volume, 1300);
 });
+
+test('rejects timezone-less live tick timestamps instead of using server local time', () => {
+  for (const asOf of [
+    '2026-11-27T09:15:20',
+    '2026-11-27 09:15:20',
+    '2026-11-27T09:15:20.000'
+  ]) {
+    const result = applyLiveTick({ ...options, tick: tick({ asOf }) });
+    assert.equal(result.accepted, false, asOf);
+    assert.equal(result.reason, 'invalid_timestamp', asOf);
+  }
+});
+
+test('rejects impossible calendar dates in live tick timestamps', () => {
+  for (const asOf of [
+    '2026-02-29T09:15:20+05:30',
+    '2026-04-31T09:15:20+05:30',
+    '2026-11-27T25:15:20+05:30'
+  ]) {
+    const result = applyLiveTick({ ...options, tick: tick({ asOf }) });
+    assert.equal(result.accepted, false, asOf);
+    assert.equal(result.reason, 'invalid_timestamp', asOf);
+  }
+});
