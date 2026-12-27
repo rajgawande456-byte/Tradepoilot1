@@ -36,6 +36,23 @@ test('updates the current candle OHLC and preserves historical volume', () => {
   );
 });
 
+test('normalizes numeric-string history fields when applying a live tick', () => {
+  const time = Math.floor(Date.parse('2026-11-27T09:15:00+05:30') / 1000);
+  const candles = [{ time: String(time), open: '24990', high: '25000', low: '24980', close: '24995', volume: '1234' }];
+  const result = applyLiveTick({
+    ...options, candles,
+    tick: tick({ price: 25002, sequence: 11, asOf: '2026-11-27T09:15:25+05:30' })
+  });
+  assert.equal(result.accepted, true);
+  for (const field of ['time', 'open', 'high', 'low', 'close', 'volume']) {
+    assert.equal(typeof result.liveCandle[field], 'number', field);
+  }
+  assert.deepEqual(
+    [result.liveCandle.open, result.liveCandle.high, result.liveCandle.low, result.liveCandle.close, result.liveCandle.volume],
+    [24990, 25002, 24980, 25002, 1234]
+  );
+});
+
 test('rejects malformed last chart candle instead of propagating invalid OHLC values', () => {
   const malformedCandles = [
     [{ time: 1795751100, open: 25000, high: 24990, low: 24980, close: 25000, volume: 100 }],
