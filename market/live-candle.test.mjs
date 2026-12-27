@@ -67,6 +67,25 @@ test('rejects malformed last chart candle instead of propagating invalid OHLC va
   }
 });
 
+test('rejects duplicate or out-of-order chart history before live updates', () => {
+  const first = {
+    time: Math.floor(Date.parse('2026-11-27T09:15:00+05:30') / 1000),
+    open: 24990, high: 25000, low: 24980, close: 24995, volume: 100
+  };
+  const next = {
+    time: first.time + 60,
+    open: 24995, high: 25005, low: 24990, close: 25000, volume: 120
+  };
+  for (const candles of [
+    [first, { ...first, close: 24996 }],
+    [next, first]
+  ]) {
+    const result = applyLiveTick({ ...options, candles, tick: tick() });
+    assert.equal(result.accepted, false);
+    assert.equal(result.reason, 'invalid_candle_order');
+  }
+});
+
 test('starts a new interval candle when the timestamp enters the next bucket', () => {
   const first = applyLiveTick({ ...options, tick: tick() });
   const second = applyLiveTick({
