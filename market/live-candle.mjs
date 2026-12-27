@@ -66,13 +66,20 @@ export function applyLiveTick({
   }
 
   const base = lastBar && Number(lastBar.time) === bucket ? lastBar : null;
+  // Chart history may arrive as numeric strings from serialized caches.
+  // Normalize the matching base bar before returning an updated live candle,
+  // so the live path always emits numeric OHLCV fields.
+  const baseOpen = base ? Number(base.open) : tick.price;
+  const baseHigh = base ? Number(base.high) : tick.price;
+  const baseLow = base ? Number(base.low) : tick.price;
+  const baseVolume = base && base.volume != null ? Number(base.volume) : null;
   const candle = {
     time: bucket,
-    open: base ? base.open : tick.price,
-    high: Math.max(base ? base.high : tick.price, tick.price),
-    low: Math.min(base ? base.low : tick.price, tick.price),
+    open: baseOpen,
+    high: Math.max(baseHigh, tick.price),
+    low: Math.min(baseLow, tick.price),
     close: tick.price,
-    volume: base ? (base.volume ?? null) : null
+    volume: baseVolume
   };
   const nextCandles = candles.slice();
   if (base) nextCandles[nextCandles.length - 1] = candle;
