@@ -25,6 +25,7 @@ export function applyLiveTick({
   lastSequence = null, lastTickAtMs = null
 } = {}) {
   if (!Array.isArray(candles)) return rejected('invalid_candles');
+  if (!hasStrictlyIncreasingCandleTimes(candles)) return rejected('invalid_candle_order');
   if (typeof symbol !== 'string' || !symbol.trim()) return rejected('invalid_symbol');
   if (!SUPPORTED_INTERVALS.has(Number(intervalSeconds))) return rejected('invalid_interval');
   if (!tick || typeof tick !== 'object' || Array.isArray(tick)) return rejected('invalid_tick');
@@ -95,6 +96,19 @@ export function applyLiveTick({
 function isChartNumberInput(value) {
   return typeof value === 'number' ||
     (typeof value === 'string' && value.trim() !== '');
+}
+
+function hasStrictlyIncreasingCandleTimes(candles) {
+  let previousTime = null;
+  for (const candle of candles) {
+    if (!candle || typeof candle !== 'object' || Array.isArray(candle) ||
+        !isChartNumberInput(candle.time)) return false;
+    const time = Number(candle.time);
+    if (!Number.isSafeInteger(time) || time <= 0 ||
+        (previousTime !== null && time <= previousTime)) return false;
+    previousTime = time;
+  }
+  return true;
 }
 
 function isValidChartCandle(candle) {
