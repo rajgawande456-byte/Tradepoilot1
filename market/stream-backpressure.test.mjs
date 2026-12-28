@@ -78,3 +78,41 @@ test('closes an initially backpressured ws client using bufferedAmount', () => {
   assert.equal(stream.clientCount(), 0);
   assert.deepEqual(closed, [1013]);
 });
+
+
+test('does not enqueue another tick when bufferedAmount is already saturated', () => {
+  const stream = createMarketStream({ provider: {}, maxAgeMs: 15000 });
+  const closed = [];
+  let sendCalls = 0;
+  const client = {
+    bufferedAmount: 1024 * 1024,
+    send() { sendCalls += 1; },
+    close(code) { closed.push(code); }
+  };
+
+  // The initial status frame is rejected before send() is called.
+  stream.addClient(client, 'NIFTY 50');
+  assert.equal(sendCalls, 0);
+  assert.equal(stream.clientCount(), 0);
+  assert.deepEqual(closed, [1013]);
+});
+
+test('does not enqueue a tick when a connected client buffer becomes saturated', () => {
+  const stream = createMarketStream({ provider: {}, maxAgeMs: 15000 });
+  const closed = [];
+  let sendCalls = 0;
+  const client = {
+    bufferedAmount: 0,
+    send() { sendCalls += 1; },
+    close(code) { closed.push(code); }
+  };
+
+  stream.addClient(client, 'NIFTY 50');
+  assert.equal(sendCalls, 1);
+  client.bufferedAmount = 1024 * 1024;
+  stream.publish({ symbol: 'NIFTY 50', sequence: 1, price: 25000, timestamp: Date.now() });
+
+  assert.equal(sendCalls, 1);
+  assert.equal(stream.clientCount(), 0);
+  assert.deepEqual(closed, [1013]);
+});
