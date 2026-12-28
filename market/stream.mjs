@@ -51,9 +51,14 @@ export function createMarketStream({ provider = null, maxAgeMs = 15000 } = {}) {
     for (const [client, subscribedSymbol] of clients) {
       if (subscribedSymbol !== validated.symbol) continue;
       try {
-        // A false write result means Node's socket buffer is saturated. Do not
-        // keep feeding ticks to a slow dashboard client: close it so it can
-        // reconnect and receive current data instead of accumulating stale ticks.
+        // Stop before enqueueing another tick when the client is already saturated.
+        if (isClientBackpressured(client)) {
+          clients.delete(client);
+          try { client.close?.(1013); } catch {}
+          continue;
+        }
+        // A false write result or a newly saturated buffer means this client
+        // cannot keep up; reconnecting gives it current data without stale backlog.
         const sendResult = client.send(message);
         if (isClientBackpressured(client, sendResult)) {
           clients.delete(client);
@@ -78,6 +83,12 @@ export function createMarketStream({ provider = null, maxAgeMs = 15000 } = {}) {
       clients.set(socket, safeSymbol);
       const cleanup = () => clients.delete(socket);
       try {
+        // Do not enqueue even the status frame if the socket is already saturated.
+        if (isClientBackpressured(socket)) {
+          cleanup();
+          try { socket.close?.(1013); } catch {}
+          return cleanup;
+        }
         const sendResult = socket.send(JSON.stringify({ type: 'stream_status', status: 'connected', symbol: safeSymbol, transport: 'websocket' }));
         if (isClientBackpressured(socket, sendResult)) {
           cleanup();
