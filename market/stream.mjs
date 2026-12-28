@@ -12,6 +12,14 @@ export class MarketStreamError extends Error {
 }
 
 const ALLOWED_SYMBOLS = new Set(['NIFTY 50', 'BANKNIFTY', 'FINNIFTY']);
+// The ws package's send() returns undefined; bufferedAmount is the reliable
+// signal that queued outbound data is growing faster than the client can read.
+const MAX_CLIENT_BUFFERED_BYTES = 1024 * 1024;
+
+function isClientBackpressured(socket, sendResult) {
+  return sendResult === false ||
+    (Number.isFinite(socket?.bufferedAmount) && socket.bufferedAmount >= MAX_CLIENT_BUFFERED_BYTES);
+}
 
 export function isAllowedSymbol(symbol) {
   // Symbols are identifiers, not values to coerce. Reject objects, arrays,
@@ -46,7 +54,8 @@ export function createMarketStream({ provider = null, maxAgeMs = 15000 } = {}) {
         // A false write result means Node's socket buffer is saturated. Do not
         // keep feeding ticks to a slow dashboard client: close it so it can
         // reconnect and receive current data instead of accumulating stale ticks.
-        if (client.send(message) === false) {
+        const sendResult = client.send(message);
+        if (isClientBackpressured(client, sendResult)) {
           clients.delete(client);
           try { client.close?.(1013); } catch {}
         }
@@ -69,7 +78,8 @@ export function createMarketStream({ provider = null, maxAgeMs = 15000 } = {}) {
       clients.set(socket, safeSymbol);
       const cleanup = () => clients.delete(socket);
       try {
-        if (socket.send(JSON.stringify({ type: 'stream_status', status: 'connected', symbol: safeSymbol, transport: 'websocket' })) === false) {
+        const sendResult = socket.send(JSON.stringify({ type: 'stream_status', status: 'connected', symbol: safeSymbol, transport: 'websocket' }));
+        if (isClientBackpressured(socket, sendResult)) {
           cleanup();
           try { socket.close?.(1013); } catch {}
           return cleanup;
