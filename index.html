@@ -1024,11 +1024,14 @@ window.addEventListener("DOMContentLoaded",()=>{
    function formatTradeTime(value){
      if(value==null||value==='')return '';
      let date;
-     if(typeof value==='number'||/^\\d+$/.test(String(value))){
+     if(typeof value==='number'||(typeof value==='string'&&/^\\d+$/.test(value.trim()))){
        let n=Number(value);
-       if(n>0&&n<1e11)n*=1000;
+       if(!Number.isSafeInteger(n)||n<=0)return '';
+       if(n>=1e9&&n<1e12)n*=1000;
        date=new Date(n);
-     }else date=new Date(value);
+     }else if(typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value)){
+       date=new Date(value);
+     }else return '';
      if(!Number.isFinite(date.getTime()))return '';
      return date.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true});
    }
@@ -1051,13 +1054,16 @@ window.addEventListener("DOMContentLoaded",()=>{
            if(i===selectedMarket && recentWsTick>0 && Date.now()-recentWsTick<20000){
              status.textContent='UPSTOX · LIVE WEBSOCKET';status.style.color='var(--green)';return;
            }
-           if(q && q.live){
+           const tradedAt=q?formatTradeTime(q.timestamp):'';
+           if(q && q.live && tradedAt && q.freshnessStatus!=='stale'){
              priceEl.textContent=q.price.toLocaleString('en-IN',{maximumFractionDigits:2});
-             const tradedAt=formatTradeTime(q.timestamp);
-             status.textContent=q.provider+' · '+(tradedAt?'last traded '+tradedAt+' IST':'latest available quote · checked '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
-             status.style.color=tradedAt?'var(--muted)':'var(--green)';
+             status.textContent=q.provider+' · last traded '+tradedAt+' IST';
+             status.style.color='var(--muted)';
            }else{
-             priceEl.textContent='—';const unavailable=q?.freshnessStatus==='stale'?'Quote stale':q?.freshnessStatus==='timestamp_unavailable'?'Provider timestamp unavailable':(body?.message||'Quote unavailable');status.textContent=unavailable+' · checked '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});status.style.color='var(--yellow)';
+             priceEl.textContent='—';
+             const unavailable=q?.freshnessStatus==='stale'?'Quote stale':(!tradedAt?'Provider trade timestamp unavailable':(body?.message||'Quote unavailable'));
+             status.textContent=unavailable+' · checked '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+             status.style.color='var(--yellow)';
            }
          }catch(err){priceEl.textContent='—';status.textContent='API offline · checked '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});status.style.color='var(--yellow)';}
        }));
