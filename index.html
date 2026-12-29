@@ -1288,7 +1288,15 @@ window.addEventListener("DOMContentLoaded",()=>{
       if (!socket || socket.readyState !== WebSocket.OPEN || !lastAcceptedTickReceivedAt) return;
       if (Date.now() - lastAcceptedTickReceivedAt <= LIVE_TICK_STALE_MS) return;
 
-      setStatus("● LIVE TICK AGE > 15S · WAITING FOR FRESH DATA", "var(--yellow)");
+      // Do not leave the last WebSocket price looking current after its
+      // freshness window expires. Let the REST snapshot path re-validate it.
+      const priceEl = document.getElementById("price" + selectedMarket);
+      if (priceEl) {
+        priceEl.textContent = "—";
+        priceEl.dataset.liveTickAt = "0";
+        priceEl.dataset.live = "false";
+      }
+      setStatus("● LIVE TICK STALE · WAITING FOR FRESH DATA", "var(--yellow)");
       const title = document.getElementById("chart-title");
       if (title) title.textContent = activeSymbol + " · " + selectedTF + " · LIVE DATA NOT FRESH";
 
