@@ -32,3 +32,13 @@ test('stale watchdog consumes its timestamp so the transition runs only once', (
   assert.notEqual(resetIndex, -1, 'stale transition resets the watchdog timestamp');
   assert.ok(resetIndex < staleIndex, 'watchdog reset occurs before stale UI updates');
 });
+
+test('REST snapshot price parser rejects coercible non-numeric values', () => {
+  const parserIndex = html.indexOf('const rawPrice=q.lastPrice ?? q.last_price ?? q.ltp ?? q.price;');
+  assert.notEqual(parserIndex, -1, 'snapshot parser reads the provider price field');
+  const parserBlock = html.slice(parserIndex, parserIndex + 500);
+  assert.match(parserBlock, /typeof rawPrice==='number'/);
+  assert.match(parserBlock, /typeof rawPrice==='string'&&rawPrice\.trim\(\)!==''/);
+  assert.match(parserBlock, /Number\.isFinite\(p\)&&p>0/);
+  assert.doesNotMatch(parserBlock, /Number\(q\.lastPrice/);
+});
