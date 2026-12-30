@@ -24,3 +24,11 @@ test('REST refresh is allowed to revalidate after a WebSocket tick becomes stale
   assert.match(html.slice(staleIndex, staleIndex + 500), /WAITING FOR FRESH DATA/);
   assert.match(html.slice(refreshIndex, refreshIndex + 500), /Date\.now\(\) - recentWsTick < 20000/);
 });
+
+test('stale watchdog consumes its timestamp so the transition runs only once', () => {
+  const staleIndex = html.indexOf('LIVE TICK STALE · WAITING FOR FRESH DATA');
+  const resetIndex = html.lastIndexOf('lastAcceptedTickReceivedAt = 0;', staleIndex);
+  assert.notEqual(staleIndex, -1);
+  assert.notEqual(resetIndex, -1, 'stale transition resets the watchdog timestamp');
+  assert.ok(resetIndex < staleIndex, 'watchdog reset occurs before stale UI updates');
+});
