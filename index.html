@@ -1014,7 +1014,10 @@ window.addEventListener("DOMContentLoaded",()=>{
    function extractQuote(body){
      const q=body?.data ?? body?.result?.data ?? body?.result ?? body;
      if(!q || typeof q!=='object') return null;
-     const p=Number(q.lastPrice ?? q.last_price ?? q.ltp ?? q.price);
+     const rawPrice=q.lastPrice ?? q.last_price ?? q.ltp ?? q.price;
+     // Do not let JavaScript coerce booleans, arrays, or objects into quotes.
+     if(!(typeof rawPrice==='number'||(typeof rawPrice==='string'&&rawPrice.trim()!=='')))return null;
+     const p=Number(rawPrice);
      return Number.isFinite(p)&&p>0 ? {
        price:p,live:q.live===true,provider:q.provider||'API',
        timestamp:q.timestamp??q.last_trade_time??null,
