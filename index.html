@@ -1288,6 +1288,10 @@ window.addEventListener("DOMContentLoaded",()=>{
       if (!socket || socket.readyState !== WebSocket.OPEN || !lastAcceptedTickReceivedAt) return;
       if (Date.now() - lastAcceptedTickReceivedAt <= LIVE_TICK_STALE_MS) return;
 
+      // Consume this stale transition once. A later accepted tick re-arms the
+      // watchdog; repeated intervals must not keep rewriting stale UI state.
+      lastAcceptedTickReceivedAt = 0;
+
       // Do not leave the last WebSocket price looking current after its
       // freshness window expires. Let the REST snapshot path re-validate it.
       const priceEl = document.getElementById("price" + selectedMarket);
