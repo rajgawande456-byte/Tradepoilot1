@@ -22,11 +22,15 @@ function parseCandleTime(value) {
 }
 
 function parseFiniteNumber(value) {
-  if (value == null || (typeof value === 'string' && !value.trim())) {
-    return NaN;
+  // Provider JSON numeric fields may be numbers or non-empty numeric strings.
+  // Reject coercible booleans, arrays, and objects instead of turning them
+  // into plausible OHLC, volume, or open-interest values.
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value.trim());
+    return Number.isFinite(parsed) ? parsed : NaN;
   }
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : NaN;
+  return NaN;
 }
 
 export function normalizeUpstoxCandles(
