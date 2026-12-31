@@ -98,3 +98,30 @@ test('rejects fractional and unsafe integer volume or open-interest counts', () 
   ];
   assert.deepEqual(normalizeUpstoxCandles(rows, { nowMs }), []);
 });
+
+test('rejects coercible non-numeric OHLC, volume, and open-interest values', () => {
+  const invalidValues = [true, false, [], [100], {}, { value: 100 }, ''];
+  for (const invalid of invalidValues) {
+    const rows = [
+      ['2026-11-27T09:15:00+05:30', invalid, 105, 99, 104, 1200, 0],
+      ['2026-11-27T09:20:00+05:30', 100, invalid, 99, 104, 1200, 0],
+      ['2026-11-27T09:25:00+05:30', 100, 105, 99, 104, invalid, 0],
+      ['2026-11-27T09:30:00+05:30', 100, 105, 99, 104, 1200, invalid]
+    ];
+    assert.deepEqual(
+      normalizeUpstoxCandles(rows, { nowMs }),
+      [],
+      `invalid provider value: ${String(invalid)}`
+    );
+  }
+});
+
+test('continues to accept finite numeric strings in provider candle rows', () => {
+  const candles = normalizeUpstoxCandles([
+    ['2026-11-27T09:15:00+05:30', '100', '105', '99', '104', '1200', '0']
+  ], { nowMs });
+  assert.equal(candles.length, 1);
+  assert.equal(candles[0].close, 104);
+  assert.equal(candles[0].volume, 1200);
+  assert.equal(candles[0].oi, 0);
+});
