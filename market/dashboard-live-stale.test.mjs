@@ -42,3 +42,11 @@ test('REST snapshot price parser rejects coercible non-numeric values', () => {
   assert.match(parserBlock, /Number\.isFinite\(p\)&&p>0/);
   assert.doesNotMatch(parserBlock, /Number\(q\.lastPrice/);
 });
+
+test('REST trade-time formatter rejects timestamps more than one minute in the future', () => {
+  const guard = html.indexOf("if(date.getTime()>Date.now()+60000)return '';");
+  assert.notEqual(guard, -1, 'future provider timestamps are rejected');
+  const formatter = html.slice(html.indexOf('function formatTradeTime(value){'), guard + 60);
+  assert.match(formatter, /!Number\.isFinite\(date\.getTime\(\)\)/);
+  assert.match(formatter, /date\.getTime\(\)>Date\.now\(\)\+60000/);
+});
