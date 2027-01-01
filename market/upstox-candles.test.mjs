@@ -80,7 +80,6 @@ test('recognizes early epoch-millisecond timestamps before the 1e12 boundary', (
   assert.equal(candles[0].time, Math.floor(earlyMs / 1000));
 });
 
-
 test('caps caller-supplied future tolerance at five minutes', () => {
   const candles = normalizeUpstoxCandles([
     ['2026-11-27T11:00:00+05:30', 100, 105, 99, 104, 1200, 0]
@@ -124,4 +123,29 @@ test('continues to accept finite numeric strings in provider candle rows', () =>
   assert.equal(candles[0].close, 104);
   assert.equal(candles[0].volume, 1200);
   assert.equal(candles[0].oi, 0);
+});
+
+test('rejects timezone-less, date-only and impossible historical candle timestamps', () => {
+  const invalidTimes = [
+    '2026-11-27T09:15:00',
+    '2026-11-27',
+    '2026-02-29T09:15:00+05:30',
+    '2026-04-31T09:15:00+05:30',
+    '2026-11-27T25:15:00+05:30',
+    '2026-11-27T09:15:00+14:01',
+    '2026-11-27T09:15:00+15:00'
+  ];
+  for (const timestamp of invalidTimes) {
+    const candles = normalizeUpstoxCandles([
+      [timestamp, 100, 105, 99, 104, 1200, 0]
+    ], { nowMs });
+    assert.deepEqual(candles, [], timestamp);
+  }
+});
+
+test('accepts valid timezone-qualified historical timestamps at the ISO offset boundary', () => {
+  const candles = normalizeUpstoxCandles([
+    ['2026-11-26T14:00:00+14:00', 100, 105, 99, 104, 1200, 0]
+  ], { nowMs });
+  assert.equal(candles.length, 1);
 });
