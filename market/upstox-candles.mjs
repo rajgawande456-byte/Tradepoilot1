@@ -1,26 +1,18 @@
+import { toEpochMilliseconds } from './upstox-timestamp.mjs';
+
 const MIN_CANDLE_TIME_SECONDS = Math.floor(Date.UTC(2000, 0, 1) / 1000);
 const DEFAULT_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const MAX_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 
-// Upstox V3 historical candles are [timestamp, open, high, low, close, volume, oi].
-// Only normalize values that match that provider shape; never fill missing prices.
+// Use the shared provider parser so ISO values require an explicit timezone
+// and impossible calendar dates cannot be normalized by permissive Date.parse.
 function parseCandleTime(value) {
-  if (
-    typeof value === 'number' ||
-    (typeof value === 'string' && /^\d+$/.test(value.trim()))
-  ) {
-    const numeric = Number(value);
-    if (!Number.isFinite(numeric) || numeric <= 0) return NaN;
-    // Contemporary epoch seconds are ~1e9 and milliseconds ~1e12.
-    // A 1e12 cutoff misclassifies valid millisecond timestamps from 2000–2001.
-    return Math.floor(numeric > 1e11 ? numeric / 1000 : numeric);
-  }
-
-  if (typeof value !== 'string' || !value.trim()) return NaN;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? Math.floor(parsed / 1000) : NaN;
+  const timestampMs = toEpochMilliseconds(value);
+  return Number.isFinite(timestampMs) ? Math.floor(timestampMs / 1000) : NaN;
 }
 
+// Upstox V3 historical candles are [timestamp, open, high, low, close, volume, oi].
+// Only normalize values that match that provider shape; never fill missing prices.
 function parseFiniteNumber(value) {
   // Provider JSON numeric fields may be numbers or non-empty numeric strings.
   // Reject coercible booleans, arrays, and objects instead of turning them
