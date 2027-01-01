@@ -22,7 +22,7 @@ function rejected(reason) { return { accepted: false, reason }; }
  * was already supplied by a historical candle. */
 export function applyLiveTick({
   candles = [], tick, symbol, intervalSeconds, maxAgeMs = 15000,
-  lastSequence = null, lastTickAtMs = null
+  lastSequence = null, lastTickAtMs = null, nowMs = Date.now()
 } = {}) {
   if (!Array.isArray(candles)) return rejected('invalid_candles');
   if (!hasStrictlyIncreasingCandleTimes(candles)) return rejected('invalid_candle_order');
@@ -41,7 +41,12 @@ export function applyLiveTick({
   const maxAge = Number(maxAgeMs);
   const providerFreshness = tick.freshnessMs;
   if (!Number.isFinite(timestampMs)) return rejected('invalid_timestamp');
+  if (!Number.isFinite(nowMs)) return rejected('invalid_clock');
   if (!Number.isFinite(maxAge) || maxAge < 0) return rejected('invalid_freshness_window');
+  // Re-check age at the consumer: provider freshness is measured before network
+  // delivery and can become stale while a tick is queued or in transit.
+  const observedAge = nowMs - timestampMs;
+  if (observedAge < -5000 || observedAge > maxAge) return rejected('stale_or_future_tick');
   if (typeof providerFreshness !== 'number' || !Number.isFinite(providerFreshness) || providerFreshness < 0) {
     return rejected('missing_freshness');
   }
