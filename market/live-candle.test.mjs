@@ -1,12 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyLiveTick, mergeHistoryWithLiveCandle } from './live-candle.mjs';
+import { applyLiveTick as applyLiveTickCore, mergeHistoryWithLiveCandle } from './live-candle.mjs';
 
 const tick = (overrides = {}) => ({
   symbol: 'NIFTY 50', sequence: 10, price: 25001.5,
   asOf: '2026-11-27T09:15:20+05:30', provider: 'UPSTOX V3 WS', freshnessMs: 10000, ...overrides
 });
 const options = { symbol: 'NIFTY 50', intervalSeconds: 60 };
+
+// Keep historical fixtures deterministic while exercising consumer-side age checks.
+function applyLiveTick(args) {
+  const timestampMs = Date.parse(args.tick?.asOf);
+  const fixtureNow = timestampMs + (args.tick?.freshnessMs ?? 0);
+  return applyLiveTickCore({ ...args, nowMs: args.nowMs ?? fixtureNow });
+}
 
 test('creates a live OHLC candle without inventing volume', () => {
   const result = applyLiveTick({ ...options, tick: tick() });
@@ -125,6 +132,17 @@ test('rejects missing timestamps instead of substituting local receipt time', ()
   const result = applyLiveTick({ ...options, tick: tick({ asOf: undefined }) });
   assert.equal(result.accepted, false);
   assert.equal(result.reason, 'missing_timestamp');
+});
+
+test('rejects a tick that becomes stale while in transit', () => {
+  const asOf = '2026-11-27T09:15:20+05:30';
+  const result = applyLiveTick({
+    ...options,
+    tick: tick({ asOf, freshnessMs: 1000 }),
+    nowMs: Date.parse(asOf) + 16000
+  });
+  assert.equal(result.accepted, false);
+  assert.equal(result.reason, 'stale_or_future_tick');
 });
 
 test('rejects stale, future, wrong-symbol and provider-less ticks', () => {
