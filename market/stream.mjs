@@ -15,6 +15,8 @@ const ALLOWED_SYMBOLS = new Set(['NIFTY 50', 'BANKNIFTY', 'FINNIFTY']);
 // The ws package's send() returns undefined; bufferedAmount is the reliable
 // signal that queued outbound data is growing faster than the client can read.
 const MAX_CLIENT_BUFFERED_BYTES = 1024 * 1024;
+// Configuration must not disable stale-feed protection with an unbounded age.
+const MAX_MARKET_TICK_AGE_MS = 60_000;
 
 function isClientBackpressured(socket, sendResult) {
   return sendResult === false ||
@@ -28,7 +30,10 @@ export function isAllowedSymbol(symbol) {
 }
 
 export function createMarketStream({ provider = null, maxAgeMs = 15000 } = {}) {
-  const safeMaxAgeMs = Number.isFinite(Number(maxAgeMs)) && Number(maxAgeMs) > 0 ? Number(maxAgeMs) : 15000;
+  const configuredMaxAgeMs = Number(maxAgeMs);
+  const safeMaxAgeMs = Number.isFinite(configuredMaxAgeMs) && configuredMaxAgeMs > 0
+    ? Math.min(configuredMaxAgeMs, MAX_MARKET_TICK_AGE_MS)
+    : 15000;
   const clients = new Map();
   const lastSeq = new Map();
   const lastTimestampMs = new Map();
