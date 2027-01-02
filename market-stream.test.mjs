@@ -40,3 +40,15 @@ assert.equal(isWebSocketUpgrade({
   headers: { ...validHandshake.headers, connection: 'notupgrade' }
 }), false);
 console.log('market-stream.test.mjs: PASS');
+
+const overlyPermissiveStream = createMarketStream({ provider: { name: 'test' }, maxAgeMs: 120000 });
+const oldTick = {
+  symbol: 'NIFTY 50',
+  sequence: 1,
+  price: 25000,
+  asOf: new Date(Date.now() - 90000).toISOString()
+};
+assert.throws(
+  () => overlyPermissiveStream.publish(oldTick, 'test'),
+  /freshness/
+);
